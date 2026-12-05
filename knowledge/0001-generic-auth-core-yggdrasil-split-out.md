@@ -23,8 +23,11 @@ They are not part of this repository.
 
 ## Evidence
 
-- Positioning statement: `README.md:L5-L5 fp=5eb51658 ~ Armorial is a general-purpose authentication core` ("general-purpose authentication core
-  service and the OAuth2 authorization center"), `README.md:L7-L7 fp=5348678b ~ > **Scope note:** The Yggdrasil protocol and ski` (split-out note
-  with date 2026-10-06 and target services).
+- Positioning statement: `README.md:L7-L7 fp=487f7e9e ~ Armorial is a self-hosted identity and OAuth2 autho`
+  ("a self-hosted identity and OAuth2 authorization center for server owners and
+  services in the Armorial ecosystem") and `README.md:L9-L9 fp=20f6519e ~ It provides account security, client and token m`
+  (it does not act as a Yggdrasil or skin service). The dated scope note with the
+  split-out date 2026-10-06 and the target-service links stood at
+  `README.md:L7-L7 @ 50589fd` until `c30fe89` rewrote the README opening.
 - Current route table has no yggdrasil/texture/mojang endpoint:
   `main.go::main`.

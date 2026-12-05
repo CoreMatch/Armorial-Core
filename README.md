@@ -20,8 +20,8 @@ It provides account security, client and token management, and service registrat
 
 - [Deployment guide](https://wiki.mcnb.dev/deploy/armorial) — running Armorial
 - [Docker image](https://hub.docker.com/r/limeight/ha-hrpauth) — published container image
-- [Armorial Contract](https://github.com/CoreMatch/HA-Contract) — ecosystem API contracts
+- [Armorial Contract](https://github.com/CoreMatch/MC-Contract) — ecosystem API contracts
 
 ## License & provenance
 
-[AGPL-3.0](LICENSE). Source: [CoreMatch/Armorial](https://github.com/CoreMatch/Armorial).
+[AGPL-3.0](LICENSE). Source: [CoreMatch/Armorial-Core](https://github.com/CoreMatch/Armorial-Core).

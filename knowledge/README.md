@@ -10,7 +10,7 @@ not meant to make external projects accommodate this one.
 ## Order of Authority
 
 This knowledge base **does not define outward behavior**. Outward behavior of the
-Armorial ecosystem is defined by [Armorial Contract](https://github.com/CoreMatch/HA-Contract)
+Armorial ecosystem is defined by [Armorial Contract](https://github.com/CoreMatch/MC-Contract)
 (OpenAPI specs under `docs/api/openapi/` and contract documents under `docs/`).
 If an entry here ever appears to contradict a contract, **the contract wins and
 the entry is stale — fix the entry, never the contract**, and surface the
@@ -48,12 +48,12 @@ Each entry is one page in ADR style:
 | [0011](0011-bs2ha-migration-contract.md) | BS2HA Migration Contract (BlessingSkin → Armorial) | accepted |
 | [0012](0012-sdk-package-contract.md) | SDK Package Contract (Static Compile-Time Aggregation) | accepted |
 
-Entries 0008–0012 were migrated back from HA-Contract on 2026-11-07
+Entries 0008–0012 were migrated back from MC-Contract on 2026-11-07
 (source: HA-Contract@bab2a05); each file carries a provenance line.
 
 ## Archive
 
 `archive/` holds historical documentation snapshots migrated back from
-HA-Contract's `archive/docs/HRPAuth/` (pre-split era docs). Read-only
+MC-Contract's `archive/docs/HRPAuth/` (pre-split era docs). Read-only
 reference material — not ADR entries, may be stale; current design docs are
 the numbered entries above.

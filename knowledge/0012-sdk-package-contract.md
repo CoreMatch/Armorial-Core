@@ -240,7 +240,7 @@ when an SDK source file imports a module that lies outside its own package
 directory (e.g. a bridge module reaching into host-relative paths), the import
 specifier is rewritten so the build resolves against the host tree.
 
-Type contracts are defined in `HRPAuth-Web/src/types/generated-sdk.ts`
+Type contracts are defined in `Armorial-WebUI/src/types/generated-sdk.ts`
 (human-maintained, stable):
 
 ```ts

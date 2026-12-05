@@ -575,7 +575,7 @@ def build():
         "name": TITLE,
         "version": "1.0.0",
         "updated": DATE,
-        "canonicalPath": "hrpauth/Armorial/brand/",
+        "canonicalPath": "hrpauth/Armorial-Core/brand/",
         "canvas": 1000,
         "grid": 20,
         "liveArea": 800,

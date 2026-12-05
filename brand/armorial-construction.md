@@ -6,7 +6,7 @@
 | 版本 | 1.0.0 |
 | 日期 | 2026-12-02 |
 | 负责人 | 产品：Armorial maintainers；设计：本轮设计会话；品牌：pending；法务：pending |
-| Canonical 路径 | `hrpauth/Armorial/brand/` |
+| Canonical 路径 | `hrpauth/Armorial-Core/brand/` |
 | 规范 | [LOGO-SPEC-20261202.md](file:///home/lnb/Desktop/HA/design/brand/LOGO-SPEC-20261202.md) |
 
 ## 1. 身份
@@ -18,9 +18,9 @@
 - 最小使用表面：浏览器标签页（16px favicon）、应用图标（24px 符号）、页头横版（≥160px）。
 - 主要使用场景：自托管身份与 OAuth2 授权中心的管理控制台、登录/授权页、文档封面、服务注册与令牌管理界面、favicon/app icon。
 - 产品事实：Armorial 是自托管身份与 OAuth2 授权中心（Go 服务 + Web 前端），面向需要自行托管身份、接入 OAuth2 与多因素认证的运维/安全团队。名称取自纹章（coat of arms），符号把纹章的山形（chevron）与横带（fess）转成 A 的骨架，兼指「授权徽记」与首字母。
-- 与 **Armorial Cupbearer**（`maintanance/HA-Cupbearer`，P03，主色 `#8A5A2B`）是不同产品，本卡与全部资产只属于 `hrpauth/Armorial`。
+- 与 **Armorial Cupbearer**（`maintanance/Cupbearer`，P03，主色 `#8A5A2B`）是不同产品，本卡与全部资产只属于 `hrpauth/Armorial-Core`。
 - 品牌语言：字标只用拉丁字母，不制作中文名、不做中英双语锁版（规范 §1.4）。
-- 与旧标识的关系：`HRPAuth-Web/public/logo.svg`（灰度挂锁）不延续、未删除，属 MAJOR 品牌变更；旧文件保持不动。
+- 与旧标识的关系：`Armorial-WebUI/public/logo.svg`（灰度挂锁）不延续、未删除，属 MAJOR 品牌变更；旧文件保持不动。
 
 ## 2. 气质坐标（1–5）
 
@@ -149,7 +149,7 @@
 
 | 编号 | 产品名 | 稳定 ID | 名称长度 | 识别锚点 | 符号/字标策略 | 气质坐标（几何/密度/开放/温度/动静） | 主色 | Canonical 路径 | 负责人 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P08（建议） | Armorial | `armorial` | 8 | 字母骨架：纹章山形+横带构成的 A | 符号优先 | 1 / 4 / 3 / 2 / 1 | `#1E2A5A` | `hrpauth/Armorial/brand/` | 设计代理（待品牌负责人确认） | 资产已生成，待审批 |
+| P08（建议） | Armorial | `armorial` | 8 | 字母骨架：纹章山形+横带构成的 A | 符号优先 | 1 / 4 / 3 / 2 / 1 | `#1E2A5A` | `hrpauth/Armorial-Core/brand/` | 设计代理（待品牌负责人确认） | 资产已生成，待审批 |
 
 ## 11. 24 项验收
 
@@ -191,7 +191,7 @@
 
 ## 13. 品牌负责人裁决（2026-12-02）
 
-1. **不延续既有标识**：`HRPAuth-Web/public/logo.svg` 为遗留的 32×32 灰度描摹挂锁图标，无网格/变体/manifest，不符合本规范。裁决**不延续**，属 MAJOR 品牌变更；旧文件保持不动、未删除。
+1. **不延续既有标识**：`Armorial-WebUI/public/logo.svg` 为遗留的 32×32 灰度描摹挂锁图标，无网格/变体/manifest，不符合本规范。裁决**不延续**，属 MAJOR 品牌变更；旧文件保持不动、未删除。
 2. **气质坐标与主色**：气质 `1/4/3/2/1`、主色 `#1E2A5A` 确认保留，COLOR-REGISTRY 已落 P08 已认领状态。
 3. **§3.6.4 解释冲突**：H=2.0C 时「基线对齐」与「符号视觉中心高 0–4 U」互斥；裁决取 0 U 中心对齐，规范正文不改、待勘误。
 4. **印刷专色**：暂不做 Pantone 专色版，CMYK + 最近似参考足够；列为可选 MINOR 后续项。

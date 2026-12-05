@@ -7,5 +7,6 @@ build/*
 .devcontainer
 migrate
 HRPAuth-Wiki
-HA-Contract
+MC-Contract
 1
+__pycache__/

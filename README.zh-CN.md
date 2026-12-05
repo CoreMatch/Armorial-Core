@@ -20,8 +20,8 @@ Armorial 是面向 Armorial 生态站长与服务的自托管身份认证与 OAu
 
 - [部署指南](https://wiki.mcnb.dev/deploy/armorial) — 运行 Armorial
 - [Docker 镜像](https://hub.docker.com/r/limeight/ha-hrpauth) — 已发布的容器镜像
-- [Armorial 契约](https://github.com/CoreMatch/HA-Contract) — 生态 API 契约
+- [Armorial 契约](https://github.com/CoreMatch/MC-Contract) — 生态 API 契约
 
 ## 许可证与来源
 
-[AGPL-3.0](LICENSE)。来源：[CoreMatch/Armorial](https://github.com/CoreMatch/Armorial)。
+[AGPL-3.0](LICENSE)。来源：[CoreMatch/Armorial-Core](https://github.com/CoreMatch/Armorial-Core)。

@@ -32,7 +32,7 @@ Certain domain-specific logic is moved into independent services to keep the Arm
 - **Role**: Implements Minecraft Yggdrasil protocols and game-specific account management.
 - **Business Scope**: Owns current-profile texture management (`/texture/get`, `/texture/upload/:uuid`, `DELETE /texture/delete/:uuid/:type`) and the generated preview surface (`GET /previews/:fileName`) for that management UI.
 - **Boundary**: Does **not** own texture discovery, texture-library history, or generic asset browsing semantics; those belong to dedicated asset-library services.
-- **Mapping**: Establishes a 1:1 fp=1ae2bfff mapping between Armorial core users and game accounts via `core_user_id`.
+- **Mapping**: Establishes a 1:1 mapping between Armorial core users and game accounts via `core_user_id`.
 - **Inheritance**: Game accounts inherit the core service's `username` at registration.
 - **Sync**: Pulls user data (like `username`) lazily from Armorial core via internal APIs and caches it in Redis; no longer relies on real-time push events to maintain consistency.
 
@@ -196,7 +196,7 @@ Armorial Core runs a background worker to ensure microservices are alive and hol
 
 ## Compile-time SDK Aggregation
 
-The runtime JS SDK model is **removed**. The legacy endpoints `GET /services/list` (frontend SDK discovery) and `GET /services/sdk/:name` (SDK relaying) are gone, and the frontend (HRPAuth-Web) no longer discovers or loads SDK modules at runtime — there is no `window['<service-name>-sdk']` contract anymore. Frontend SDKs are delivered as **source packages** and aggregated into a generated frontend build at compile time. The authoritative contract is the [SDK Package Contract](0012-sdk-package-contract.md).
+The runtime JS SDK model is **removed**. The legacy endpoints `GET /services/list` (frontend SDK discovery) and `GET /services/sdk/:name` (SDK relaying) are gone, and the frontend (Armorial-WebUI) no longer discovers or loads SDK modules at runtime — there is no `window['<service-name>-sdk']` contract anymore. Frontend SDKs are delivered as **source packages** and aggregated into a generated frontend build at compile time. The authoritative contract is the [SDK Package Contract](0012-sdk-package-contract.md).
 
 ### Data Flow
 
@@ -210,7 +210,7 @@ POST /services/sdk-packages  ──►     validate + store (fs + Redis)
                                                                          extract + inject SDKs
                                                                          merge npm deps
                                                                          tsc + vite build
-                                                                         publish to artifacts dir ──► HRPAuth-Web (dist)
+                                                                         publish to artifacts dir ──► Armorial-WebUI (dist)
 ```
 
 ### Upload
