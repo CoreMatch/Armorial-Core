@@ -170,6 +170,7 @@ type ServiceClientConfig struct {
 	ClientID     string
 	ClientSecret string
 	Name         string // 可选，缺省回落到 ClientID
+	Scopes       []string
 }
 
 const ConfigFileName = "config.yaml"
@@ -464,6 +465,7 @@ func parseServiceClients(oauth2 map[string]interface{}) []ServiceClientConfig {
 			ClientID:     getString(entry, "client_id"),
 			ClientSecret: getString(entry, "client_secret"),
 			Name:         getString(entry, "name"),
+			Scopes:       getStringSlice(entry, "scopes"),
 		})
 	}
 	return out

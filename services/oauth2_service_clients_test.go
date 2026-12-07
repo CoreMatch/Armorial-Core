@@ -436,3 +436,40 @@ func TestEnsureConfiguredServiceClients_SeedsHASkinLibRow(t *testing.T) {
 		t.Errorf("scopes = %q, want [] (ops-level checks do not inspect scopes)", row.Scopes)
 	}
 }
+
+func TestConfiguredServiceClientScopes(t *testing.T) {
+	const allowed = "user.read.as-service"
+	for _, tc := range []struct {
+		name      string
+		requested []string
+		want      string
+	}{
+		{"legacy", nil, "[]"},
+		{"subset", []string{allowed, allowed}, `["user.read.as-service"]`},
+		{"outside allowlist", []string{"user.delete.as-service"}, ""},
+		{"privileged even when listed", []string{"db.read"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			setupServiceClientSeedEnv(t)
+			withServiceClientsConfig(t, []config.ServiceClientConfig{{ClientID: "svc", ClientSecret: "custom-secret", Scopes: tc.requested}})
+			config.AppConfig.OAuth2.ServiceScopeAllowlist = map[string][]string{"svc": {allowed, "db.read"}}
+			err := runSeed(t)
+			if tc.want == "" {
+				if err == nil || countClients(t) != 0 {
+					t.Fatalf("invalid seed accepted: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var row models.OAuth2Client
+			if err := database.DB.Where("client_id = ?", "svc").First(&row).Error; err != nil {
+				t.Fatal(err)
+			}
+			if row.Scopes != tc.want || row.ClientSecret != "custom-secret" {
+				t.Errorf("unexpected seeded grant %q", row.Scopes)
+			}
+		})
+	}
+}

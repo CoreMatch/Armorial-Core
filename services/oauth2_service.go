@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"slices"
 	"strings"
@@ -241,7 +242,11 @@ func (os *OAuth2Service) ensureConfiguredServiceClients(tx *gorm.DB) error {
 		if err != nil {
 			return err
 		}
-		scopesJSON, err := marshalStringSlice([]string{})
+		granted, err := validateServiceScopes(config.AppConfig.OAuth2.ServiceScopeAllowlist[clientID], sc.Scopes)
+		if err != nil {
+			return fmt.Errorf("invalid scopes for configured service client %q: %w", clientID, err)
+		}
+		scopesJSON, err := marshalStringSlice(granted)
 		if err != nil {
 			return err
 		}
@@ -295,6 +300,11 @@ func (os *OAuth2Service) ServiceRegistrationScopes(serviceName, scope string) ([
 		return granted, nil
 	}
 
+	return validateServiceScopes(allowlist, requested)
+}
+
+func validateServiceScopes(allowlist, requested []string) ([]string, error) {
+	known := serviceSiteScopes()
 	granted := make([]string, 0, len(requested))
 	for _, item := range requested {
 		if !slices.Contains(known, item) || !slices.Contains(allowlist, item) {

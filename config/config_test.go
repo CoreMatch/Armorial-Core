@@ -115,6 +115,7 @@ func TestParseOAuth2ConfigServiceClients(t *testing.T) {
 					"client_id":     "winnerproxy",
 					"client_secret": "secret-w",
 					"name":          "WinnerProxy",
+					"scopes":        []interface{}{"user.read.as-service"},
 				},
 				map[string]interface{}{
 					"client_id":     "hrpauth-yggdrasil-api",
@@ -127,6 +128,9 @@ func TestParseOAuth2ConfigServiceClients(t *testing.T) {
 		t.Fatalf("expected 2 service clients, got %v", parsed.ServiceClients)
 	}
 	first := parsed.ServiceClients[0]
+	if len(first.Scopes) != 1 || first.Scopes[0] != "user.read.as-service" {
+		t.Fatalf("unexpected seed scopes: %v", first.Scopes)
+	}
 	if first.ClientID != "winnerproxy" || first.ClientSecret != "secret-w" || first.Name != "WinnerProxy" {
 		t.Errorf("unexpected first entry: %+v", first)
 	}
