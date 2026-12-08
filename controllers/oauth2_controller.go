@@ -242,12 +242,26 @@ func (oc *OAuth2Controller) Token(c *gin.Context) {
 		return
 	}
 
+	if req.GrantType == "client_credentials" {
+		accessToken, err := oc.oauth2Service.ExchangeClientCredentials(clientID, clientSecret, req.Scope, req.TargetUID, req.TargetEmail)
+		if err != nil {
+			oc.respondOAuthError(c, err)
+			return
+		}
+		respondOK(c, "OAuth2 token issued", gin.H{
+			"access_token": accessToken.AccessToken,
+			"token_type":   "Bearer",
+			"expires_in":   config.AppConfig.OAuth2.AccessTokenTTL,
+			"scope":        strings.Join(parseScopesOrNil(accessToken.Scopes), " "),
+		})
+		return
+	}
+
 	client, err := oc.oauth2Service.AuthenticateClient(clientID, clientSecret)
 	if err != nil {
 		oc.respondOAuthError(c, err)
 		return
 	}
-
 	switch req.GrantType {
 	case "authorization_code":
 		accessToken, refreshToken, err := oc.oauth2Service.ExchangeAuthorizationCode(client.ClientID, req.Code, req.RedirectURI, req.CodeVerifier)
@@ -263,18 +277,6 @@ func (oc *OAuth2Controller) Token(c *gin.Context) {
 			return
 		}
 		oc.respondTokenPair(c, accessToken, refreshToken)
-	case "client_credentials":
-		accessToken, err := oc.oauth2Service.IssueClientCredentialsToken(client, req.Scope, req.TargetUID, req.TargetEmail)
-		if err != nil {
-			oc.respondOAuthError(c, err)
-			return
-		}
-		respondOK(c, "OAuth2 token issued", gin.H{
-			"access_token": accessToken.AccessToken,
-			"token_type":   "Bearer",
-			"expires_in":   config.AppConfig.OAuth2.AccessTokenTTL,
-			"scope":        req.Scope,
-		})
 	default:
 		oc.respondOAuthError(c, services.ErrOAuthUnsupportedGrantType)
 	}
@@ -327,6 +329,13 @@ func (oc *OAuth2Controller) RegisterClient(c *gin.Context) {
 		return
 	}
 
+	c.Header("Cache-Control", "no-store")
+	if config.AppConfig.OAuth2.DisableLegacyClientRegistration {
+		oc.auditClientRegistration(c, caller.ClientID, "", "", "denied: legacy registration disabled")
+		respondError(c, http.StatusGone, CodeEndpointDeprecated, "Use the service credential management API")
+		return
+	}
+
 	var req RegisterClientRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		oc.auditClientRegistration(c, caller.ClientID, "", "", "denied: invalid request body")
@@ -355,6 +364,11 @@ func (oc *OAuth2Controller) RegisterClient(c *gin.Context) {
 
 	client, created, err := oc.oauth2Service.RegisterServiceClient(serviceName, scopes)
 	if err != nil {
+		if errors.Is(err, services.ErrOAuthClientConflict) {
+			oc.auditClientRegistration(c, caller.ClientID, serviceName, req.Scope, "denied: managed client")
+			respondError(c, http.StatusConflict, CodeOAuthClientConflict, "Existing managed credentials cannot be recovered")
+			return
+		}
 		if errors.Is(err, services.ErrOAuthRegistrationConflict) {
 			// An existing row carries the super client secret (legacy
 			// poisoned data). It must never be returned — refuse with an

@@ -6,8 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"log"
 	"slices"
 	"strings"
 	"time"
@@ -78,7 +76,7 @@ func (os *OAuth2Service) EnsureBuiltInClients() error {
 		if err := os.upsertBuiltInSuperClient(tx); err != nil {
 			return err
 		}
-		return os.ensureConfiguredServiceClients(tx)
+		return nil
 	})
 }
 
@@ -189,94 +187,6 @@ func (os *OAuth2Service) upsertBuiltInSuperClient(tx *gorm.DB) error {
 	return tx.Model(&client).Updates(values).Error
 }
 
-// ensureConfiguredServiceClients idempotently seeds the operator-listed
-// service clients (config oauth2.service_clients) into oauth2_clients.
-// Each seeded row is a confidential client_credentials client with
-// is_super=false: its tokens resolve as service tokens, which satisfy
-// ops (level 2) auth checks. Rows that already exist are never modified
-// (a manually rotated secret must not be clobbered); a config/DB drift
-// only produces a warning. An empty list is a no-op.
-func (os *OAuth2Service) ensureConfiguredServiceClients(tx *gorm.DB) error {
-	for _, sc := range config.AppConfig.OAuth2.ServiceClients {
-		clientID := strings.TrimSpace(sc.ClientID)
-		clientSecret := strings.TrimSpace(sc.ClientSecret)
-		if clientID == "" || clientSecret == "" {
-			log.Printf("warning: oauth2.service_clients entry with empty client_id or client_secret skipped")
-			continue
-		}
-
-		// Guard: an entry carrying the super client secret must never be
-		// seeded — it would copy the root credential into an ordinary
-		// client row. Checked before the create branch so an already
-		// existing row is left untouched as well (warning only). The
-		// affected service should obtain its own credentials through the
-		// self-service registration endpoint instead.
-		if isSuperClientSecret(clientSecret) {
-			log.Printf("warning: oauth2.service_clients entry %q carries the super client secret and was skipped (nothing created or modified); the service should self-register via POST /oauth/register to obtain its own credentials", clientID)
-			continue
-		}
-
-		var existing models.OAuth2Client
-		err := tx.Where("client_id = ?", clientID).First(&existing).Error
-		if err == nil {
-			// Exists: never overwrite (including the secret). Only warn on
-			// drift so operators can reconcile manually.
-			drift := existing.Type != "confidential" ||
-				existing.IsSuper ||
-				!existing.IsActive ||
-				existing.ClientSecret != clientSecret
-			if drift {
-				log.Printf("warning: OAuth2 service client %q already exists and differs from oauth2.service_clients (type/is_super/is_active/secret drift); keeping the existing database row unchanged", clientID)
-			}
-			continue
-		}
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return err
-		}
-
-		name := strings.TrimSpace(sc.Name)
-		if name == "" {
-			name = clientID
-		}
-		grantTypesJSON, err := marshalStringSlice([]string{"client_credentials"})
-		if err != nil {
-			return err
-		}
-		granted, err := validateServiceScopes(config.AppConfig.OAuth2.ServiceScopeAllowlist[clientID], sc.Scopes)
-		if err != nil {
-			return fmt.Errorf("invalid scopes for configured service client %q: %w", clientID, err)
-		}
-		scopesJSON, err := marshalStringSlice(granted)
-		if err != nil {
-			return err
-		}
-		client := models.OAuth2Client{
-			ClientID:     clientID,
-			ClientSecret: clientSecret,
-			Name:         name,
-			Type:         "confidential",
-			GrantTypes:   grantTypesJSON,
-			RedirectURIs: "[]",
-			Scopes:       scopesJSON,
-			IsInternal:   true,
-			IsSuper:      false,
-			IsActive:     true,
-		}
-		if err := tx.Create(&client).Error; err != nil {
-			// 并发启动时另一个进程可能已在 First 与 Create 之间插入同一
-			// client_id（唯一索引兜底）。复查到行即视为已被种子，只有
-			// 真正的数据库错误才上抛。
-			var seeded models.OAuth2Client
-			if qerr := tx.Where("client_id = ?", clientID).First(&seeded).Error; qerr == nil {
-				continue
-			}
-			return err
-		}
-		log.Printf("OAuth2 service client %q seeded from oauth2.service_clients", clientID)
-	}
-	return nil
-}
-
 // ServiceRegistrationScopes resolves the scope grant for a self-service
 // client registration (POST /oauth/register). Each requested scope must be
 // a known service scope (serviceSiteScopes — super privileges and db.*
@@ -333,6 +243,9 @@ func (os *OAuth2Service) RegisterServiceClient(serviceName string, scopes []stri
 		// copied the root credential into a service row): returning it
 		// would distribute the root credential to the caller. Refuse; an
 		// operator must remove or re-secret the row first.
+		if existing.ClientSecret == managedServiceSecret {
+			return nil, false, ErrOAuthClientConflict
+		}
 		if isSuperClientSecret(existing.ClientSecret) {
 			return nil, false, ErrOAuthRegistrationConflict
 		}
@@ -368,6 +281,9 @@ func (os *OAuth2Service) RegisterServiceClient(serviceName string, scopes []stri
 		// 数据库错误才上抛。携带 super secret 的脏行同样拒绝下发。
 		var raced models.OAuth2Client
 		if qerr := database.DB.Where("client_id = ?", serviceName).First(&raced).Error; qerr == nil {
+			if raced.ClientSecret == managedServiceSecret {
+				return nil, false, ErrOAuthClientConflict
+			}
 			if isSuperClientSecret(raced.ClientSecret) {
 				return nil, false, ErrOAuthRegistrationConflict
 			}
@@ -379,23 +295,8 @@ func (os *OAuth2Service) RegisterServiceClient(serviceName string, scopes []stri
 }
 
 func (os *OAuth2Service) AuthenticateClient(clientID, clientSecret string) (*models.OAuth2Client, error) {
-	var client models.OAuth2Client
-	if err := database.DB.Where("client_id = ? AND is_active = 1", clientID).First(&client).Error; err != nil {
-		return nil, ErrOAuthInvalidClient
-	}
-
-	// 优先使用配置文件中的超级运维密钥校验内置 Super Client
-	if client.IsSuper && client.IsInternal && client.ClientID == config.AppConfig.OAuth2.SuperClientID {
-		if clientSecret != config.AppConfig.OAuth2.SuperClientSecret {
-			return nil, ErrOAuthInvalidClient
-		}
-		return &client, nil
-	}
-
-	if client.Type == "confidential" && client.ClientSecret != clientSecret {
-		return nil, ErrOAuthInvalidClient
-	}
-	return &client, nil
+	client, _, err := authenticateOAuthClient(database.DB, clientID, clientSecret, false)
+	return client, err
 }
 
 func (os *OAuth2Service) GetClient(clientID string) (*models.OAuth2Client, error) {
@@ -518,7 +419,7 @@ func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*
 	return accessToken, newRefreshToken, nil
 }
 
-func (os *OAuth2Service) IssueClientCredentialsToken(client *models.OAuth2Client, scope string, targetUID string, targetEmail string) (*models.OAuth2AccessToken, error) {
+func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models.OAuth2Client, credentialID, scope, targetUID, targetEmail string) (*models.OAuth2AccessToken, error) {
 	if !os.supportsGrantType(client, "client_credentials") {
 		return nil, ErrOAuthUnauthorizedClient
 	}
@@ -541,7 +442,7 @@ func (os *OAuth2Service) IssueClientCredentialsToken(client *models.OAuth2Client
 		if uid, ok := utils.ParseUintString(targetUID); ok {
 			// 检查目标用户是否在冷静期（已软删除）
 			var count int64
-			database.DB.Model(&models.User{}).Where("uid = ?", uid).Count(&count)
+			tx.Model(&models.User{}).Where("uid = ?", uid).Count(&count)
 			if count == 0 {
 				return nil, ErrOAuthInvalidTarget
 			}
@@ -554,14 +455,19 @@ func (os *OAuth2Service) IssueClientCredentialsToken(client *models.OAuth2Client
 		targetEmail = strings.TrimSpace(strings.ToLower(targetEmail))
 		// 检查目标用户是否在冷静期
 		var count int64
-		database.DB.Model(&models.User{}).Where("email = ?", targetEmail).Count(&count)
+		tx.Model(&models.User{}).Where("email = ?", targetEmail).Count(&count)
 		if count == 0 {
 			return nil, ErrOAuthInvalidTarget
 		}
 		token.TargetEmail = &targetEmail
 	}
-	if err := database.DB.Create(token).Error; err != nil {
+	if err := tx.Create(token).Error; err != nil {
 		return nil, err
+	}
+	if credentialID != "" {
+		if err := tx.Model(token).Update("credential_id", credentialID).Error; err != nil {
+			return nil, err
+		}
 	}
 	return token, nil
 }
@@ -736,10 +642,8 @@ func publicSiteScopes() []string {
 }
 
 func serviceSiteScopes() []string {
-	return append([]string{
-		"user.claim.as-service",
-		"user.force-bind.as-service",
-	}, targetedServiceScopes()...)
+	scopes := append([]string{"user.claim.as-service", "user.force-bind.as-service"}, targetedServiceScopes()...)
+	return append(scopes, opsServiceScopes...)
 }
 
 func targetedServiceScopes() []string {

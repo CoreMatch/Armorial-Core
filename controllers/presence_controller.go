@@ -55,7 +55,7 @@ func (pc *PresenceController) Bonjour(c *gin.Context) {
 }
 
 func (pc *PresenceController) AuthKey(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.presence.key") {
 		return
 	}
 

@@ -2,6 +2,9 @@ package services
 
 import (
 	"errors"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"path/filepath"
 	"testing"
 
 	"github.com/lnb/HRPAuth-Backend-Go/config"
@@ -241,4 +244,39 @@ func TestRegisterServiceClientCoexistsWithSeed(t *testing.T) {
 	if client.ClientSecret != "seeded-secret" {
 		t.Errorf("secret = %q, want the seeded value", client.ClientSecret)
 	}
+}
+
+// setupServiceClientSeedEnv prepares a sqlite oauth2_clients table and
+// points database.DB at it, mirroring the DDL approach of
+// controllers/verify_token_test.go (sqlite cannot express the MySQL enum
+// columns via AutoMigrate).
+func setupServiceClientSeedEnv(t *testing.T) {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "svc-seed-test.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatalf("db handle: %v", err)
+	}
+	sqlDB.SetMaxOpenConns(1)
+	if err := db.Exec(`CREATE TABLE oauth2_clients (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		client_id varchar(100) UNIQUE,
+		client_secret varchar(255),
+		name varchar(255),
+		type varchar(20),
+		grant_types text,
+		redirect_uris text,
+		scopes text,
+		is_internal BOOLEAN DEFAULT 0,
+		is_super BOOLEAN DEFAULT 0,
+		is_active BOOLEAN DEFAULT 1,
+		created_at datetime,
+		updated_at datetime
+	)`).Error; err != nil {
+		t.Fatalf("create oauth2_clients: %v", err)
+	}
+	database.DB = db
 }

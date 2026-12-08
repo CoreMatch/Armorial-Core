@@ -62,6 +62,8 @@ const (
 	CodeRecoveryKeyNotConfigured       = "recovery_key_not_configured"
 	CodeKeygenDisabled                 = "keygen_disabled"
 	CodeKeygenFailed                   = "keygen_failed"
+	CodeOAuthClientConflict            = "oauth_client_conflict"
+	CodeOAuthClientNotFound            = "oauth_client_not_found"
 	CodeOAuthInvalidClient             = "oauth_invalid_client"
 	CodeOAuthInvalidGrant              = "oauth_invalid_grant"
 	CodeOAuthInvalidScope              = "oauth_invalid_scope"

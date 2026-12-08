@@ -49,7 +49,7 @@ func isValidEmail(email string) bool {
 }
 
 func (ac *AuthController) VerifyToken(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.token.verify") {
 		return
 	}
 
@@ -92,7 +92,7 @@ func (ac *AuthController) VerifyToken(c *gin.Context) {
 }
 
 func (ac *AuthController) VerifyCredentials(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.credentials.verify") {
 		return
 	}
 
@@ -122,7 +122,7 @@ func (ac *AuthController) VerifyCredentials(c *gin.Context) {
 // surface to end users (the public forgot-password endpoint always answers
 // success instead). Idempotent read.
 func (ac *AuthController) UserExists(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.users.read") {
 		return
 	}
 
@@ -154,7 +154,7 @@ func (ac *AuthController) UserExists(c *gin.Context) {
 }
 
 func (ac *AuthController) ClaimUserInternal(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.users.claim") {
 		return
 	}
 
@@ -244,7 +244,7 @@ func (ac *AuthController) ClaimUserInternal(c *gin.Context) {
 }
 
 func (ac *AuthController) MigrationStatusInternal(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.migrations.read") {
 		return
 	}
 	migrationID, ok := migrationIDFromPath(c)
@@ -265,7 +265,7 @@ func (ac *AuthController) MigrationStatusInternal(c *gin.Context) {
 }
 
 func (ac *AuthController) MigrationRollbackInternal(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.migrations.rollback") {
 		return
 	}
 	migrationID, ok := migrationIDFromPath(c)

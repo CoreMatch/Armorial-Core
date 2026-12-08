@@ -144,33 +144,23 @@ type WebAuthnConfig struct {
 }
 
 type OAuth2Config struct {
-	Issuer                 string
-	AuthorizationCodeTTL   int
-	AccessTokenTTL         int
-	RefreshTokenTTL        int
-	SuperClientID          string
-	SuperClientSecret      string
-	SuperClientExtraScopes []string
-	PublicClientID         string
-	PublicRedirectURIs     []string
-	// ServiceClients 是可选的服务客户端种子列表（client_credentials，
-	// ops 级服务身份）。启动时幂等确保对应行存在于 oauth2_clients；
-	// 空列表 = 不种子任何客户端，行为与旧版本完全一致。
-	ServiceClients []ServiceClientConfig
+	Issuer                          string
+	AuthorizationCodeTTL            int
+	AccessTokenTTL                  int
+	RefreshTokenTTL                 int
+	SuperClientID                   string
+	SuperClientSecret               string
+	SuperClientExtraScopes          []string
+	PublicClientID                  string
+	PublicRedirectURIs              []string
+	EnforcedOpsScopes               []string
+	DisableLegacyClientRegistration bool
 	// ServiceScopeAllowlist 限定各服务通过自助注册端点
 	// （POST /oauth/register）申请客户端时可获得的 scope 清单：
 	// 服务名 -> 允许的 scope 列表。不在清单内的服务名申请不到任何
 	// scope；清单内不属于已知服务 scope 集的条目一律不生效
 	// （super 与 db.* 类 scope 永远无法经此途径发行）。
 	ServiceScopeAllowlist map[string][]string
-}
-
-// ServiceClientConfig 描述一个配置驱动的 OAuth2 服务客户端种子项。
-type ServiceClientConfig struct {
-	ClientID     string
-	ClientSecret string
-	Name         string // 可选，缺省回落到 ClientID
-	Scopes       []string
 }
 
 const ConfigFileName = "config.yaml"
@@ -405,17 +395,18 @@ func parseOAuth2Config(config map[string]interface{}) OAuth2Config {
 	}
 
 	return OAuth2Config{
-		Issuer:                 issuer,
-		AuthorizationCodeTTL:   authCodeTTL,
-		AccessTokenTTL:         accessTokenTTL,
-		RefreshTokenTTL:        refreshTokenTTL,
-		SuperClientID:          getString(oauth2, "super_client_id"),
-		SuperClientSecret:      getString(oauth2, "super_client_secret"),
-		SuperClientExtraScopes: getStringSlice(oauth2, "super_client_extra_scopes"),
-		PublicClientID:         getString(oauth2, "public_client_id"),
-		PublicRedirectURIs:     publicRedirectURIs,
-		ServiceClients:         parseServiceClients(oauth2),
-		ServiceScopeAllowlist:  parseServiceScopeAllowlist(oauth2),
+		Issuer:                          issuer,
+		AuthorizationCodeTTL:            authCodeTTL,
+		AccessTokenTTL:                  accessTokenTTL,
+		RefreshTokenTTL:                 refreshTokenTTL,
+		SuperClientID:                   getString(oauth2, "super_client_id"),
+		SuperClientSecret:               getString(oauth2, "super_client_secret"),
+		SuperClientExtraScopes:          getStringSlice(oauth2, "super_client_extra_scopes"),
+		PublicClientID:                  getString(oauth2, "public_client_id"),
+		PublicRedirectURIs:              publicRedirectURIs,
+		EnforcedOpsScopes:               getStringSlice(oauth2, "enforced_ops_scopes"),
+		DisableLegacyClientRegistration: getBool(oauth2, "disable_legacy_client_registration"),
+		ServiceScopeAllowlist:           parseServiceScopeAllowlist(oauth2),
 	}
 }
 
@@ -442,31 +433,6 @@ func parseServiceScopeAllowlist(oauth2 map[string]interface{}) map[string][]stri
 			}
 		}
 		out[name] = scopes
-	}
-	return out
-}
-
-// parseServiceClients 解析可选的 oauth2.service_clients 列表。
-// 缺失或非法时返回空列表（= 不种子任何客户端，行为与旧版本一致）。
-// 每项形如：
-//
-//   - client_id: "winnerproxy"
-//     client_secret: "..."
-//     name: "WinnerProxy"   # 可选
-func parseServiceClients(oauth2 map[string]interface{}) []ServiceClientConfig {
-	raw, _ := oauth2["service_clients"].([]interface{})
-	out := make([]ServiceClientConfig, 0, len(raw))
-	for _, item := range raw {
-		entry, ok := item.(map[string]interface{})
-		if !ok {
-			continue
-		}
-		out = append(out, ServiceClientConfig{
-			ClientID:     getString(entry, "client_id"),
-			ClientSecret: getString(entry, "client_secret"),
-			Name:         getString(entry, "name"),
-			Scopes:       getStringSlice(entry, "scopes"),
-		})
 	}
 	return out
 }

@@ -196,7 +196,7 @@ func (uc *UserInfoController) ListDeletedAccounts(c *gin.Context) {
 // GetUserInfoInternal 供内部微服务通过 UUID 获取用户信息。
 // 需要 SecurityLevelOps (2) 权限。
 func (uc *UserInfoController) GetUserInfoInternal(c *gin.Context) {
-	if !RequireAuthLevel(c, SecurityLevelOps) {
+	if !requireOpsScope(c, "ops.users.read") {
 		return
 	}
 

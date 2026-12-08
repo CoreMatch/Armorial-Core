@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/lnb/HRPAuth-Backend-Go/config"
@@ -61,6 +62,30 @@ func RequireAuthLevel(c *gin.Context, required int) bool {
 		respondError(c, http.StatusUnauthorized, CodeOAuthLoginRequired, "authentication required")
 	} else {
 		respondError(c, http.StatusForbidden, CodeInsufficientAuthLevel, "insufficient auth level")
+	}
+	return false
+}
+
+// requireOpsScope supports enabling one capability at a time after its
+// callers have been granted and are requesting that scope.
+func requireOpsScope(c *gin.Context, scope string) bool {
+	if !slices.Contains(config.AppConfig.OAuth2.EnforcedOpsScopes, scope) {
+		return RequireAuthLevel(c, SecurityLevelOps)
+	}
+	secret := bearerTokenFromRequest(c)
+	if secret != "" && secret == config.AppConfig.Manage.Token {
+		return true
+	}
+	token, err := services.NewOAuth2Service().ResolveAccessToken(secret)
+	switch {
+	case err != nil:
+		respondError(c, http.StatusUnauthorized, CodeOAuthLoginRequired, "authentication required")
+	case !token.IsService:
+		respondError(c, http.StatusForbidden, CodeInsufficientAuthLevel, "insufficient auth level")
+	case token.IsSuper || slices.Contains(token.Scopes, scope):
+		return true
+	default:
+		respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "required service scope is missing")
 	}
 	return false
 }

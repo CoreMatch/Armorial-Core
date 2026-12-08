@@ -68,6 +68,9 @@ func main() {
 	}
 
 	config.Load()
+	if err := services.ValidateEnforcedOpsScopes(config.AppConfig.OAuth2.EnforcedOpsScopes); err != nil {
+		log.Fatal(err)
+	}
 	database.Init()
 
 	database.RegisterOnConnect(func(db *gorm.DB) {
@@ -191,6 +194,10 @@ func main() {
 		api.POST("/oauth/token", oauth2Ctrl.Token)
 		api.POST("/oauth/revoke", oauth2Ctrl.Revoke)
 		api.POST("/oauth/register", oauth2Ctrl.RegisterClient)
+		api.POST("/internal/oauth/clients", oauth2Ctrl.CreateServiceClient)
+		api.PUT("/internal/oauth/clients/:client_id/scopes", oauth2Ctrl.UpdateServiceClientScopes)
+		api.POST("/internal/oauth/clients/:client_id/credentials", oauth2Ctrl.RotateServiceClientCredential)
+		api.DELETE("/internal/oauth/clients/:client_id/credentials/:credential_id", oauth2Ctrl.RetireServiceClientCredential)
 		api.POST("/webauthn/register/begin", webauthnCtrl.BeginRegistration)
 		api.POST("/webauthn/register/finish", webauthnCtrl.FinishRegistration)
 		api.GET("/webauthn/credentials", webauthnCtrl.ListCredentials)
