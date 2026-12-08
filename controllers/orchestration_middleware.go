@@ -44,13 +44,13 @@ func (rc *responseCapture) Write(b []byte) (int, error) {
 //     全部失败则 fail-open，放行到主服务正常处理。
 //   - 后置路由：主服务响应成功（2xx）后，将请求上下文与响应内容异步投递
 //     给声明了 post 的微服务；失败/非 2xx 不触发。
-//   - /services/* 系统端点不参与编排。
+//   - /services/* 系统端点和 OAuth 凭据端点不参与编排。
 func OrchestrationMiddleware(routes *RouteRegistry, presence *registry.PresenceRegistry) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		path := c.Request.URL.Path
 
 		// 系统端点不参与编排。
-		if strings.HasPrefix(path, "/services/") {
+		if strings.HasPrefix(path, "/services/") || isCoreCredentialRoute(path) {
 			c.Next()
 			return
 		}

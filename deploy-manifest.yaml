@@ -6,8 +6,8 @@ kind: service
 project: hrpauth
 display_name: Armorial
 group: core
-# Armorial 1.3.0 统一生态版本；/status 默认自报 site.version。
-service_version: "1.3.0"
+# Core source version reported by /status.
+service_version: "1.4.0"
 
 facts:
   ports:
@@ -60,12 +60,9 @@ facts:
     - ./data/sdk_packages
     - ./cache/verification_codes
   config:
-    # controllers/startup_controller.go ConfigFileName="config.yaml"；
-    # 模板版本 = Cupbearer 模板（deploy/config/hrpauth.yaml.tmpl）首行
-    # version: "15"（代码 config.ConfigVersion 同值；v14->v15 为 ygg
-    # base_url 2779->2770 修正迁移，模板与代码已同步，无漂移）。
+    # Keep this aligned with Core ConfigVersion and the Cupbearer template.
     - path: config.yaml
-      template_version: "15"
+      template_version: "16"
   static_assets: ""
 
 baremetal:

@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/lnb/HRPAuth-Backend-Go/config"
 	"github.com/lnb/HRPAuth-Backend-Go/database"
+	"github.com/lnb/HRPAuth-Backend-Go/registry"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
 
@@ -99,4 +100,27 @@ func TestManagedServiceCredentialLifecycle(t *testing.T) {
 	call(http.MethodGet, "/scoped", "Bearer "+emptyToken, "", http.StatusForbidden)
 	config.AppConfig.OAuth2.EnforcedOpsScopes = nil
 	call(http.MethodGet, "/scoped", "Bearer "+emptyToken, "", http.StatusOK)
+}
+
+func TestCredentialRoutesBypassServiceForwarding(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	rules := NewRouteRegistry()
+	rules.rules["relay-target"] = []RouteRule{{
+		Service: "relay-target", Paths: []string{"/internal/oauth/*", "/oauth/*"},
+		PreURL: "http://127.0.0.1:1", PostURL: "http://127.0.0.1:1",
+	}}
+	relays := NewRelayRegistry()
+	relays.rules["/internal"] = RelayRule{Service: "relay-target", Dest: "/internal", Source: "http://127.0.0.1:1"}
+	relays.rules["/oauth"] = RelayRule{Service: "relay-target", Dest: "/oauth", Source: "http://127.0.0.1:1"}
+	presence := registry.NewPresenceRegistry()
+	r := gin.New()
+	r.Use(RelayMiddleware(relays, presence), OrchestrationMiddleware(rules, presence))
+	for _, path := range []string{"/oauth/token", "/oauth/register", "/internal/oauth/clients", "/internal/oauth/clients/example/scopes"} {
+		r.POST(path, func(c *gin.Context) { c.Status(http.StatusNoContent) })
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, path, nil))
+		if w.Code != http.StatusNoContent {
+			t.Fatalf("credential endpoint %s did not reach Core: status %d", path, w.Code)
+		}
+	}
 }

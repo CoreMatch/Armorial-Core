@@ -201,3 +201,29 @@ func TestBuildDefaultConfigDoesNotSeedOAuthClients(t *testing.T) {
 		t.Fatal("legacy client registration should be disabled on new installs")
 	}
 }
+
+func TestCredentialSeedMigrationLeavesNoBackup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	old := "version: '15'\noauth2:\n  super_client_secret: root-secret\n  service_clients:\n    - client_id: obsolete\n      client_secret: obsolete-secret\n"
+	if err := os.WriteFile(path, []byte(old), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewStartupController().checkAndMigrateConfig(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path + ".bak.15"); !os.IsNotExist(err) {
+		t.Fatal("config migration must not copy retired OAuth seed credentials")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg map[string]any
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	oauth2 := cfg["oauth2"].(map[string]any)
+	if _, exists := oauth2["service_clients"]; exists || oauth2["super_client_secret"] != "root-secret" {
+		t.Fatal("unexpected OAuth configuration after migration")
+	}
+}

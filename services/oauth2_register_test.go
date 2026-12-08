@@ -5,6 +5,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lnb/HRPAuth-Backend-Go/config"
@@ -279,4 +280,32 @@ func setupServiceClientSeedEnv(t *testing.T) {
 		t.Fatalf("create oauth2_clients: %v", err)
 	}
 	database.DB = db
+}
+
+func TestLegacyCredentialDigestMigrationKeepsDedicatedSecretUsable(t *testing.T) {
+	setupServiceClientSeedEnv(t)
+	config.AppConfig = &config.Config{OAuth2: config.OAuth2Config{
+		PublicClientID: "public", SuperClientID: "super", SuperClientSecret: "super-test-secret",
+		DisableLegacyClientRegistration: true,
+	}}
+	service := NewOAuth2Service()
+	if err := database.DB.Exec("INSERT INTO oauth2_clients (client_id, name, type, client_secret, scopes, grant_types, redirect_uris) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		"old-client", "legacy client", "confidential", "old-secret", "[]", `["client_credentials"]`, "[]").Error; err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := service.EnsureBuiltInClients(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client, err := service.AuthenticateClient("old-client", "old-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.ClientSecret == "old-secret" || !strings.HasPrefix(client.ClientSecret, legacyDigestPrefix) {
+		t.Fatal("legacy credential remained recoverable after cutover")
+	}
+	if _, err := service.AuthenticateClient("old-client", client.ClientSecret); !errors.Is(err, ErrOAuthInvalidClient) {
+		t.Fatal("stored digest was accepted as a secret")
+	}
 }

@@ -54,7 +54,7 @@ func (sc *StartupController) buildDefaultConfig() map[string]interface{} {
 		"site": map[string]interface{}{
 			"name":           "Armorial",
 			"implementation": "Armorial core service",
-			"version":        "1.3.0",
+			"version":        "1.4.0",
 		},
 		"server": map[string]interface{}{
 			"port":        ":2778",
@@ -149,7 +149,7 @@ func (sc *StartupController) createDefaultConfig(path string) error {
 		return fmt.Errorf("failed to marshal default config: %v", err)
 	}
 
-	if err := os.WriteFile(path, data, 0644); err != nil {
+	if err := os.WriteFile(path, data, 0600); err != nil {
 		return fmt.Errorf("failed to write config file: %v", err)
 	}
 
@@ -159,8 +159,9 @@ func (sc *StartupController) createDefaultConfig(path string) error {
 }
 
 // checkAndMigrateConfig checks the config file's version and upgrades it step
-// by step (chain migration, see config.MigrateConfig). The original file is
-// backed up before any migration and is left untouched on failure.
+// by step (chain migration, see config.MigrateConfig). A config containing
+// removed credential seeds is migrated without copying those credentials
+// to a backup file.
 func (sc *StartupController) checkAndMigrateConfig(path string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -188,9 +189,11 @@ func (sc *StartupController) checkAndMigrateConfig(path string) error {
 
 	log.Printf("Config file version %q is older than %q, migrating...", currentVersion, config.ConfigVersion)
 
-	// Backup the original file before any migration.
-	if err := config.BackupConfigFile(path, currentVersion); err != nil {
-		return fmt.Errorf("failed to backup config file: %v", err)
+	oauth2, _ := currentConfig["oauth2"].(map[string]interface{})
+	if _, hasCredentialSeeds := oauth2["service_clients"]; !hasCredentialSeeds {
+		if err := config.BackupConfigFile(path, currentVersion); err != nil {
+			return fmt.Errorf("failed to backup config file: %v", err)
+		}
 	}
 
 	migrated, changed, err := config.MigrateConfig(currentConfig, sc.generateManageToken)
@@ -206,14 +209,21 @@ func (sc *StartupController) checkAndMigrateConfig(path string) error {
 		return fmt.Errorf("failed to marshal migrated config: %v", err)
 	}
 
-	// Atomic write: write a temp file first, then rename, so a crash never
-	// leaves a half-written config.yaml behind.
-	tmpPath := path + ".tmp"
-	if err := os.WriteFile(tmpPath, data, 0644); err != nil {
-		return fmt.Errorf("failed to write migrated config: %v", err)
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".armorial-config-*.tmp")
+	if err != nil {
+		return fmt.Errorf("failed to open temporary config: %w", err)
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		return fmt.Errorf("failed to replace config file: %v", err)
+	defer os.Remove(tmp.Name())
+	_, writeErr := tmp.Write(data)
+	closeErr := tmp.Close()
+	if writeErr != nil {
+		return fmt.Errorf("failed to write migrated config: %w", writeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("failed to close migrated config: %w", closeErr)
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		return fmt.Errorf("failed to replace config file: %w", err)
 	}
 
 	log.Printf("Config file migrated to version %s at %s", config.ConfigVersion, path)

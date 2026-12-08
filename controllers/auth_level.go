@@ -82,7 +82,9 @@ func requireOpsScope(c *gin.Context, scope string) bool {
 		respondError(c, http.StatusUnauthorized, CodeOAuthLoginRequired, "authentication required")
 	case !token.IsService:
 		respondError(c, http.StatusForbidden, CodeInsufficientAuthLevel, "insufficient auth level")
-	case token.IsSuper || slices.Contains(token.Scopes, scope):
+	case token.IsSuper && token.Client.IsInternal && token.Client.ClientID == config.AppConfig.OAuth2.SuperClientID:
+		return true
+	case slices.Contains(token.Scopes, scope):
 		return true
 	default:
 		respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "required service scope is missing")

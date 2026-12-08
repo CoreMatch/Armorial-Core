@@ -43,6 +43,7 @@ type ConfigMigration struct {
 //   - "15":  repair yggdrasil_api.base_url values still carrying the known-bad
 //     v7->v8 default port 2779 (Yggdrasil-API listens on 2770); any other
 //     value is left untouched
+//   - "16":  remove OAuth service-client seeds now owned by the database
 func configMigrations() []ConfigMigration {
 	return []ConfigMigration{
 		{FromVersion: "1.0", ToVersion: "2", Migrate: migrateV1ToV2},
@@ -59,6 +60,7 @@ func configMigrations() []ConfigMigration {
 		{FromVersion: "12", ToVersion: "13", Migrate: migrateV12ToV13},
 		{FromVersion: "13", ToVersion: "14", Migrate: migrateV13ToV14},
 		{FromVersion: "14", ToVersion: "15", Migrate: migrateV14ToV15},
+		{FromVersion: "15", ToVersion: "16", Migrate: migrateV15ToV16},
 	}
 }
 
@@ -275,6 +277,13 @@ func migrateV14ToV15(cfg map[string]interface{}, tokenGen func() string) error {
 		}
 	}
 	cfg["version"] = "15"
+	return nil
+}
+
+func migrateV15ToV16(cfg map[string]interface{}, _ func() string) error {
+	oauth2, _ := cfg["oauth2"].(map[string]interface{})
+	delete(oauth2, "service_clients")
+	cfg["version"] = "16"
 	return nil
 }
 

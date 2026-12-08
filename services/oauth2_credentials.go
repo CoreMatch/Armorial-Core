@@ -22,6 +22,7 @@ import (
 
 const (
 	managedServiceSecret = "(managed)"
+	legacyDigestPrefix   = "(sha256):"
 	legacyCredentialID   = "legacy"
 	serviceSecretPrefix  = "arcs_"
 )
@@ -99,6 +100,46 @@ func managedScopes(scopes []string) ([]string, error) {
 func credentialDigest(secret string) string {
 	hash := sha256.Sum256([]byte(secret))
 	return hex.EncodeToString(hash[:])
+}
+
+func recoverableLegacySecret(stored string) bool {
+	return stored != "" && stored != managedServiceSecret && !strings.HasPrefix(stored, legacyDigestPrefix)
+}
+
+func matchesLegacyServiceSecret(stored, presented string) bool {
+	if presented == "" || isSuperClientSecret(presented) {
+		return false
+	}
+	if digest, ok := strings.CutPrefix(stored, legacyDigestPrefix); ok {
+		return subtle.ConstantTimeCompare([]byte(digest), []byte(credentialDigest(presented))) == 1
+	}
+	return recoverableLegacySecret(stored) &&
+		subtle.ConstantTimeCompare([]byte(stored), []byte(presented)) == 1
+}
+
+// Once the plaintext registration API is disabled, keep existing credentials
+// usable while replacing their plaintext database values with digests.
+func migrateLegacyServiceSecrets(tx *gorm.DB) error {
+	var legacyClients []models.OAuth2Client
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("type = ? AND is_super = 0 AND client_secret NOT IN (?, ?) AND client_secret NOT LIKE ?",
+			"confidential", "", managedServiceSecret, legacyDigestPrefix+"%").
+		Find(&legacyClients).Error; err != nil {
+		return err
+	}
+	for _, client := range legacyClients {
+		stored := legacyDigestPrefix + credentialDigest(client.ClientSecret)
+		if isSuperClientSecret(client.ClientSecret) {
+			stored = managedServiceSecret
+			if err := activeServiceTokens(tx, client.ClientID).Update("revoked_at", time.Now()).Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Model(&client).Update("client_secret", stored).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func duplicateCredential(err error) bool {
@@ -179,6 +220,9 @@ func (os *OAuth2Service) RotateServiceCredential(clientID, credentialID string) 
 		scopes, err := unmarshalStringSlice(client.Scopes)
 		if err != nil {
 			return err
+		}
+		if scopes == nil {
+			scopes = []string{}
 		}
 		issued, err = issueServiceCredential(tx, client, credentialID, scopes)
 		return err
@@ -281,8 +325,7 @@ func authenticateOAuthClient(tx *gorm.DB, clientID, secret string, lock bool) (*
 	if client.Type != "confidential" {
 		return &client, "", nil
 	}
-	if client.ClientSecret != managedServiceSecret && client.ClientSecret != "" && !isSuperClientSecret(secret) &&
-		subtle.ConstantTimeCompare([]byte(client.ClientSecret), []byte(secret)) == 1 {
+	if matchesLegacyServiceSecret(client.ClientSecret, secret) {
 		return &client, "", nil
 	}
 	id, _, ok := strings.Cut(strings.TrimPrefix(secret, serviceSecretPrefix), "_")

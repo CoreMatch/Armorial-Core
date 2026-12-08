@@ -76,6 +76,9 @@ func (os *OAuth2Service) EnsureBuiltInClients() error {
 		if err := os.upsertBuiltInSuperClient(tx); err != nil {
 			return err
 		}
+		if config.AppConfig.OAuth2.DisableLegacyClientRegistration {
+			return migrateLegacyServiceSecrets(tx)
+		}
 		return nil
 	})
 }
@@ -243,7 +246,7 @@ func (os *OAuth2Service) RegisterServiceClient(serviceName string, scopes []stri
 		// copied the root credential into a service row): returning it
 		// would distribute the root credential to the caller. Refuse; an
 		// operator must remove or re-secret the row first.
-		if existing.ClientSecret == managedServiceSecret {
+		if !recoverableLegacySecret(existing.ClientSecret) {
 			return nil, false, ErrOAuthClientConflict
 		}
 		if isSuperClientSecret(existing.ClientSecret) {
@@ -281,7 +284,7 @@ func (os *OAuth2Service) RegisterServiceClient(serviceName string, scopes []stri
 		// 数据库错误才上抛。携带 super secret 的脏行同样拒绝下发。
 		var raced models.OAuth2Client
 		if qerr := database.DB.Where("client_id = ?", serviceName).First(&raced).Error; qerr == nil {
-			if raced.ClientSecret == managedServiceSecret {
+			if !recoverableLegacySecret(raced.ClientSecret) {
 				return nil, false, ErrOAuthClientConflict
 			}
 			if isSuperClientSecret(raced.ClientSecret) {

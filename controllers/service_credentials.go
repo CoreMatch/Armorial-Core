@@ -4,11 +4,19 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/lnb/HRPAuth-Backend-Go/config"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
+
+// Credential requests and responses must reach Core without being forwarded
+// to a service or copied into an orchestration callback.
+func isCoreCredentialRoute(path string) bool {
+	return path == "/oauth/token" || path == "/oauth/register" ||
+		path == "/internal/oauth/clients" || strings.HasPrefix(path, "/internal/oauth/clients/")
+}
 
 func (oc *OAuth2Controller) requireSuperClient(c *gin.Context) bool {
 	c.Header("Cache-Control", "no-store")

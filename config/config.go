@@ -165,7 +165,7 @@ type OAuth2Config struct {
 
 const ConfigFileName = "config.yaml"
 const ConfigFileDir = "./"
-const ConfigVersion = "15"
+const ConfigVersion = "16"
 
 var AppConfig *Config
 

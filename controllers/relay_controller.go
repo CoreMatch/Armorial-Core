@@ -276,7 +276,7 @@ func normalizeDest(dest string) string {
 func RelayMiddleware(relays *RelayRegistry, presence *registry.PresenceRegistry) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// 主服务系统端点不做 relay。
-		if strings.HasPrefix(c.Request.URL.Path, "/services/") {
+		if path := c.Request.URL.Path; strings.HasPrefix(path, "/services/") || isCoreCredentialRoute(path) {
 			c.Next()
 			return
 		}

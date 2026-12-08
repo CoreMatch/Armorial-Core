@@ -550,53 +550,21 @@ func TestMigrateV11ToV12KeepsExistingPort(t *testing.T) {
 	}
 }
 
-func TestMigrateV12ToV13AddsEmptyServiceClients(t *testing.T) {
-	// 旧配置没有 oauth2.service_clients 段：迁移只补空列表，不报错。
+func TestMigrateV15ToV16RemovesOAuthServiceSeeds(t *testing.T) {
 	cfg := map[string]interface{}{
-		"version": "12",
+		"version": "15",
 		"oauth2": map[string]interface{}{
-			"super_client_id":     "hrpauth-internal-super",
-			"super_client_secret": "test-secret",
+			"super_client_secret": "test-super",
+			"service_clients":     []interface{}{map[string]interface{}{"client_id": "test", "client_secret": "old"}},
 		},
 	}
 	out, changed, err := MigrateConfig(cfg, tokenGen)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !changed {
-		t.Fatal("expected v12->v13 migration to run")
-	}
-	if out["version"] != ConfigVersion {
-		t.Fatalf("expected final version %q, got %v", ConfigVersion, out["version"])
+	if err != nil || !changed || out["version"] != ConfigVersion {
+		t.Fatalf("unexpected migration result: changed=%v, error=%v", changed, err)
 	}
 	oauth2 := out["oauth2"].(map[string]interface{})
-	clients, ok := oauth2["service_clients"].([]interface{})
-	if !ok {
-		t.Fatal("service_clients should be present after v12->v13")
-	}
-	if len(clients) != 0 {
-		t.Errorf("service_clients must default to empty, got %v", clients)
-	}
-}
-
-func TestMigrateV12ToV13KeepsExistingServiceClients(t *testing.T) {
-	existing := []interface{}{
-		map[string]interface{}{"client_id": "winnerproxy", "client_secret": "s"},
-	}
-	cfg := map[string]interface{}{
-		"version": "12",
-		"oauth2": map[string]interface{}{
-			"service_clients": existing,
-		},
-	}
-	out, _, err := MigrateConfig(cfg, tokenGen)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	oauth2 := out["oauth2"].(map[string]interface{})
-	clients, ok := oauth2["service_clients"].([]interface{})
-	if !ok || len(clients) != 1 {
-		t.Fatalf("existing service_clients must be preserved, got %v", oauth2["service_clients"])
+	if _, exists := oauth2["service_clients"]; exists || oauth2["super_client_secret"] != "test-super" {
+		t.Fatal("migration did not preserve only the built-in OAuth credential")
 	}
 }
 
