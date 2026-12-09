@@ -32,7 +32,7 @@ Two separate versioning mechanisms exist:
   `oauth2.service_clients` — a seed list of `client_credentials` service
   clients (ops-level service identities) idempotently ensured in
   `oauth2_clients` at startup; an empty list seeds nothing
-  (`config/config.go::ServiceClients`).
+  (`config/config.go:L159 @ a1edc31`).
   `oauth2.service_scope_allowlist` — a service-name → allowed-scopes map
   bounding what each presence-registered service may obtain through the
   self-registration endpoint (`POST /oauth/register`); an empty map means no

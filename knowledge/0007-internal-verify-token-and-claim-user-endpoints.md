@@ -124,7 +124,7 @@ HRPAuth-Yggdrasil-API (below).
 - Token resolution: `services/oauth2_service.go::ResolveAccessToken`
   (`IsService` from `SubjectType == "service"`).
 - Scope registry: `services/oauth2_service.go::serviceSiteScopes` (lines
-  `services/oauth2_service.go::IssueClientCredentialsToken`),
+  `services/oauth2_service.go:L521 @ a1edc31`),
   `services/oauth2_scopes_test.go::TestServiceSiteScopesCarryAdminFlowScopes`
   (guard); super
   client grant `services/oauth2_service.go::upsertBuiltInSuperClient`.

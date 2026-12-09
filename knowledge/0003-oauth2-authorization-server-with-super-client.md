@@ -35,7 +35,7 @@ boot:
 - Satellite service clients are declared in config (`oauth2.service_clients`,
   each entry `client_id` / `client_secret` / optional `name`) and seeded
   idempotently by the same startup hook
-  (`services/oauth2_service.go::ensureConfiguredServiceClients`): a missing
+  (`services/oauth2_service.go:L199 @ a1edc31`): a missing
   row is created as `type=confidential`, `grant_types=["client_credentials"]`,
   `is_super=false`, `is_active=true`; an existing row is never modified
   (config drift only logs a warning). An empty list seeds nothing. Their
@@ -135,9 +135,9 @@ boot:
   client), `services/oauth2_service.go::upsertBuiltInSuperClient` (name
   "Armorial Internal Super Client", `client_credentials`-only, `is_super`).
 - Config-driven service-client seeding:
-  `services/oauth2_service.go::ensureConfiguredServiceClients`; config
-  fields `config/config.go::ServiceClientConfig`
-  (`config/config.go::parseServiceClients`); schema version 13 via
+  `services/oauth2_service.go:L199 @ a1edc31`; config
+  fields `config/config.go:L169 @ a1edc31`
+  (`config/config.go:L456 @ a1edc31`); schema version 13 via
   `config/migrations.go::migrateV12ToV13` (empty default, backward
   compatible).
 - Self-service registration:
