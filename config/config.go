@@ -75,6 +75,7 @@ type FrontendConfig struct {
 type DatabaseConfig struct {
 	Host              string
 	DBName            string
+	MigrationsTable   string
 	User              string
 	Password          string
 	Charset           string
@@ -284,6 +285,7 @@ func parseDatabaseConfig(config map[string]interface{}) DatabaseConfig {
 	return DatabaseConfig{
 		Host:              getString(db, "host"),
 		DBName:            getString(db, "db_name"),
+		MigrationsTable:   getString(db, "migrations_table"),
 		User:              getString(db, "user"),
 		Password:          getString(db, "password"),
 		Charset:           getString(db, "charset"),

@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -23,6 +24,8 @@ import (
 type StartupController struct{}
 
 const ConfigFileName = "config.yaml"
+
+var migrationTableName = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]{0,63}$`)
 
 func NewStartupController() *StartupController {
 	return &StartupController{}
@@ -242,6 +245,13 @@ func (sc *StartupController) generateManageToken() string {
 // migrate.ErrNoChange is silently ignored.
 func (sc *StartupController) EnsureMigrations() error {
 	cfg := config.AppConfig.Database
+	table := cfg.MigrationsTable
+	if table == "" {
+		table = "schema_migrations"
+	}
+	if !migrationTableName.MatchString(table) {
+		return errors.New("database.migrations_table must be a valid MySQL table name")
+	}
 	// 用 Addr() 而非 Host：尊重 database.port（host/port 分离），与运行期
 	// database/database.go 的 DSN 保持一致；否则非 3306 端口时迁移静默失败。
 	dsn := fmt.Sprintf(
@@ -255,12 +265,14 @@ func (sc *StartupController) EnsureMigrations() error {
 	}
 	defer db.Close()
 
-	if bootstrapErr := sc.ensureSchemaMigrationTable(db); bootstrapErr != nil {
-		return bootstrapErr
+	if table == "schema_migrations" {
+		if err := sc.ensureSchemaMigrationTable(db); err != nil {
+			return err
+		}
 	}
 
 	driver, err := mysqldriver.WithInstance(db, &mysqldriver.Config{
-		MigrationsTable: "schema_migrations",
+		MigrationsTable: table,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create migration driver: %v", err)
