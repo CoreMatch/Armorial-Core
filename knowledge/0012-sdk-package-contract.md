@@ -157,7 +157,7 @@ example-service-sdk.tar.gz
 | `profile_cards[].priority` | int | no | Optional explicit display priority. Higher numbers render closer to the top. When omitted, the card falls back to SDK aggregation/load order. |
 | `contributions` | array | no | Generic UI contributions registered by surface. A package MAY be contribution-only. |
 | `contributions[].id` | string | yes* | Stable contribution identifier. Must match `[a-z0-9]([a-z0-9-]*[a-z0-9])?`, max 64 chars, unique within the package. |
-| `contributions[].surface` | string | yes* | Host extension surface. Currently `register.providers` is supported. |
+| `contributions[].surface` | string | yes* | Host extension surface. Supports `register.providers` and `dashboard.navigation`. |
 | `contributions[].module` | string | yes* | Relative path to a TS/TSX module inside the package (extension optional). The module MUST have a default export React component. |
 | `contributions[].label` | string | yes* | Human-readable label for diagnostics and accessibility. |
 | `contributions[].priority` | int | no | Optional display priority. Higher values render first; ties keep SDK aggregation order. |
@@ -191,6 +191,9 @@ example-service-sdk.tar.gz
 
 - `register.providers` contributions render above the standard registration
   form. The default-exported component owns its button/link UI and interaction.
+- `dashboard.navigation` contributions render in the Dashboard sidebar. Each
+  component provides its own link and can return `null` when it does not apply
+  to the current user.
 - The host lazy-loads each component, sorts explicit priorities before
   unspecified priorities, and isolates render failures per contribution.
 - Adding another registration provider requires only another contribution in

@@ -555,7 +555,9 @@ func validateContributions(value interface{}) error {
 		}
 		seenIDs[id] = true
 		surface := strings.TrimSpace(strFromMap(item, "surface"))
-		if surface != "register.providers" {
+		switch surface {
+		case "register.providers", "dashboard.navigation":
+		default:
 			return fmt.Errorf("manifest contributions[%d].surface %q is not supported", i, surface)
 		}
 		if strings.TrimSpace(strFromMap(item, "label")) == "" {

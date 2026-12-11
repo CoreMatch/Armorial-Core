@@ -118,7 +118,8 @@ func TestParseManifestContributionOnly(t *testing.T) {
 		"name":"register-providers",
 		"version":"1.0.0",
 		"contributions":[
-			{"id":"github","surface":"register.providers","module":"src/register/GitHubButton","label":"GitHub","priority":20}
+			{"id":"github","surface":"register.providers","module":"src/register/GitHubButton","label":"GitHub","priority":20},
+			{"id":"profile-link","surface":"dashboard.navigation","module":"src/dashboard/ProfileLink","label":"Profile link"}
 		]
 	}`
 	manifest, err := parseManifest([]byte(raw))
@@ -126,8 +127,8 @@ func TestParseManifestContributionOnly(t *testing.T) {
 		t.Fatalf("parseManifest rejected contribution-only package: %v", err)
 	}
 	meta := buildMeta("register-providers", []byte("archive"), manifest, make([]byte, 32))
-	if len(meta.Contributions) != 1 {
-		t.Fatalf("expected 1 contribution, got %d", len(meta.Contributions))
+	if len(meta.Contributions) != 2 {
+		t.Fatalf("expected 2 contributions, got %d", len(meta.Contributions))
 	}
 	contribution := meta.Contributions[0]
 	if contribution.ID != "github" || contribution.Surface != "register.providers" || contribution.Label != "GitHub" {
@@ -135,6 +136,9 @@ func TestParseManifestContributionOnly(t *testing.T) {
 	}
 	if contribution.Priority == nil || *contribution.Priority != 20 {
 		t.Fatalf("expected priority 20, got %v", contribution.Priority)
+	}
+	if navigation := meta.Contributions[1]; navigation.Surface != "dashboard.navigation" {
+		t.Fatalf("unexpected dashboard contribution metadata: %+v", navigation)
 	}
 	if _, ok := publicMeta(meta)["contributions"].([]SdkContributionMeta); !ok {
 		t.Fatalf("public metadata should expose contributions")
