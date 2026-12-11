@@ -68,6 +68,7 @@ func (uc *UserInfoController) GetUser(c *gin.Context) {
 		"username": user.Username,
 		"avatar":   user.Avatar,
 		"verified": user.Verified,
+		"locale":   user.Locale,
 	}
 
 	respondOK(c, "获取用户信息成功", userData)
@@ -226,7 +227,7 @@ func (uc *UserInfoController) GetUserUUIDInternal(c *gin.Context) {
 		return
 	}
 	var user models.User
-	err = database.DB.WithContext(c.Request.Context()).Select("uuid").Where("uid = ?", uid).Take(&user).Error
+	err = database.DB.WithContext(c.Request.Context()).Select("uuid", "locale").Where("uid = ?", uid).Take(&user).Error
 	if err == gorm.ErrRecordNotFound {
 		respondError(c, http.StatusNotFound, CodeUserNotFound, "user not found")
 		return
@@ -235,5 +236,5 @@ func (uc *UserInfoController) GetUserUUIDInternal(c *gin.Context) {
 		respondError(c, http.StatusInternalServerError, CodeInternalError, "failed to look up user")
 		return
 	}
-	respondOK(c, "success", gin.H{"uuid": user.UUID})
+	respondOK(c, "success", gin.H{"uuid": user.UUID, "locale": user.Locale})
 }

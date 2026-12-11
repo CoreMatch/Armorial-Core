@@ -5,6 +5,9 @@ import (
 	"regexp"
 
 	"github.com/gin-gonic/gin"
+	"github.com/lnb/HRPAuth-Backend-Go/config"
+	"github.com/lnb/HRPAuth-Backend-Go/database"
+	"github.com/lnb/HRPAuth-Backend-Go/models"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
 
@@ -12,6 +15,30 @@ type UserProfileController struct{}
 
 func NewUserProfileController() *UserProfileController {
 	return &UserProfileController{}
+}
+
+func (uc *UserProfileController) UpdateLocale(c *gin.Context) {
+	auth, ok := resolveSiteBearerAuth(c, "user.read", "", false, "", "")
+	if !ok {
+		return
+	}
+	if auth.TokenContext.IsService || auth.TokenContext.Client.ClientID != config.AppConfig.OAuth2.PublicClientID {
+		respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "a first-party user token is required")
+		return
+	}
+	var body struct {
+		Locale string `json:"locale"`
+	}
+	if err := c.ShouldBindJSON(&body); err != nil || (body.Locale != "zh-CN" && body.Locale != "en") {
+		respondError(c, http.StatusBadRequest, CodeInvalidRequest, "locale must be zh-CN or en")
+		return
+	}
+	if err := database.DB.WithContext(c.Request.Context()).Model(&models.User{}).
+		Where("uid = ?", auth.User.UID).Update("locale", body.Locale).Error; err != nil {
+		respondError(c, http.StatusInternalServerError, CodeInternalError, "failed to save locale")
+		return
+	}
+	respondOK(c, "success", gin.H{"locale": body.Locale})
 }
 
 type ChangeUsernameRequest struct {

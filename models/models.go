@@ -16,6 +16,7 @@ type User struct {
 	RegisterAt         *time.Time `gorm:"column:register_at"`
 	Verified           bool       `gorm:"type:tinyint(1);default:0;column:verified"`
 	Username           string     `gorm:"type:varchar(255);column:username"`
+	Locale             *string    `gorm:"type:varchar(5);column:locale"`
 	RegIP              string     `gorm:"type:varchar(40);column:regip"`
 	TOTP               string     `gorm:"type:varchar(32);column:totp"`
 	TwoFA              bool       `gorm:"type:tinyint(1);not null;default:0;column:2FA"`

@@ -219,6 +219,7 @@ func main() {
 		api.POST("/internal/migrations/:migration_id/rollback", authCtrl.MigrationRollbackInternal)
 		api.POST("/internal/user-exists", authCtrl.UserExists)
 		api.POST("/user", userInfoCtrl.GetUser)
+		api.PUT("/user/locale", userProfileCtrl.UpdateLocale)
 		api.DELETE("/user", userInfoCtrl.DeleteAccount)
 		api.GET("/user/deleted", userInfoCtrl.ListDeletedAccounts)
 		api.GET("/services/users/:uuid", userInfoCtrl.GetUserInfoInternal)
