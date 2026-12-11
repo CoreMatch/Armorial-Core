@@ -222,6 +222,7 @@ func main() {
 		api.DELETE("/user", userInfoCtrl.DeleteAccount)
 		api.GET("/user/deleted", userInfoCtrl.ListDeletedAccounts)
 		api.GET("/services/users/:uuid", userInfoCtrl.GetUserInfoInternal)
+		api.GET("/services/users/by-uid/:uid", userInfoCtrl.GetUserUUIDInternal)
 		api.POST("/user/lookup", userInfoCtrl.LookupUser)
 
 		api.POST("/user/security/change-email/send-code", userSecurityCtrl.SendChangeEmailCode)

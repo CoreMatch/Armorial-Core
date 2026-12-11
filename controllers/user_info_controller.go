@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -213,4 +214,26 @@ func (uc *UserInfoController) GetUserInfoInternal(c *gin.Context) {
 		"email":    user.Email,
 		"username": user.Username,
 	})
+}
+
+func (uc *UserInfoController) GetUserUUIDInternal(c *gin.Context) {
+	if !requireOpsScope(c, "ops.users.read") {
+		return
+	}
+	uid, err := strconv.ParseUint(c.Param("uid"), 10, strconv.IntSize)
+	if err != nil || uid == 0 {
+		respondError(c, http.StatusBadRequest, CodeInvalidRequest, "invalid UID")
+		return
+	}
+	var user models.User
+	err = database.DB.WithContext(c.Request.Context()).Select("uuid").Where("uid = ?", uid).Take(&user).Error
+	if err == gorm.ErrRecordNotFound {
+		respondError(c, http.StatusNotFound, CodeUserNotFound, "user not found")
+		return
+	}
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, CodeInternalError, "failed to look up user")
+		return
+	}
+	respondOK(c, "success", gin.H{"uuid": user.UUID})
 }
