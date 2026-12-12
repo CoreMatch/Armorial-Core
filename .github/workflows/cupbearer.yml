@@ -1,0 +1,22 @@
+name: Cupbearer panel deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cupbearer-armorial-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.CUPBEARER_PANEL_CI == 'true'
+    uses: CoreMatch/Cupbearer/.github/workflows/panel-ci.yml@99e2f242f7c96991d9e13a603f5957dfe8d8f55b
+    with:
+      project: hrpauth
+      grail_project: hrpauth
+      resource: hrpauth
