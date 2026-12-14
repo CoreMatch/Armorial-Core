@@ -6,8 +6,13 @@ kind: service
 project: hrpauth
 display_name: Armorial
 group: core
-# Core source version reported by /status.
-service_version: "1.4.0"
+# 现状声明，非目标：/status 不报源码版本（site.version=62526 是历史号，
+# implementationVersion=1.0.0 属 Yggdrasil 协议层）。grail 源的部署目标由
+# 渠道 latest 解析，与此声明无关。此处按「磁盘实况 + 交付记录」对齐：生产在位
+# 字节 sha256 1aadb9f3d928…，激活指针版本 0a569656a8fd-1aadb9f3d928，
+# Grail 交付 seq1/seq2 对同一摘要的版本号为 ci-121ea5003102-3b93959590bf
+# （待人工批准）。声明取激活指针值，使 declared == active。
+service_version: "0a569656a8fd-1aadb9f3d928"
 
 facts:
   ports:
