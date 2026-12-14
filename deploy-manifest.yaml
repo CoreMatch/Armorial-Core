@@ -66,6 +66,17 @@ facts:
   static_assets: ""
 
 baremetal:
+  # 受保护路径（契约 1.19.0 / 规格 §9 D4）：交付物替换前捕获为基线快照，相对
+  # 安装根 /www/wwwroot/ha。口径 = facts.config + facts.data_dirs 顶层目录
+  # （cache 清单在册、盘上尚未创建，捕获时按「缺失路径」如实记录）。
+  # 不纳入：private_key.pem / public_key.pem（签名密钥，快照载荷可经部署令牌下载，
+  # 不入基线，由人工独立备份）；backup/（编排器迁移留痕 pre-<提交>-<随机>）；
+  # textures/（164K 纹理缓存，未登记进 facts.data_dirs，另议）；
+  # current/、releases/、incoming/、.cupbearer*（编排器自有布局与记账）。
+  protected_paths:
+    - config.yaml
+    - data
+    - cache
   process:
     # 生产现由宝塔面板管理（面板 Go 项目，重启/自启见面板与每日 00:00 cron）。
     manager: aapanel
