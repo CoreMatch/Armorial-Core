@@ -124,3 +124,19 @@ func TestParseOAuth2ConfigServiceScopeAllowlist(t *testing.T) {
 		t.Errorf("unexpected winnerproxy allowlist: %v", got)
 	}
 }
+
+func TestOAuth2RefreshTokenTTLDefaultsToAndIsCappedAtFourteenDays(t *testing.T) {
+	for _, tc := range []struct{ configured, want int }{
+		{0, 1_209_600},
+		{-1, 1_209_600},
+		{2_592_000, 1_209_600},
+		{604_800, 604_800},
+	} {
+		cfg := parseOAuth2Config(map[string]interface{}{
+			"oauth2": map[string]interface{}{"refresh_token_ttl_sec": tc.configured},
+		})
+		if cfg.RefreshTokenTTL != tc.want {
+			t.Errorf("configured %d: got %d seconds, want %d", tc.configured, cfg.RefreshTokenTTL, tc.want)
+		}
+	}
+}

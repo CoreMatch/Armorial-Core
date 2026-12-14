@@ -25,7 +25,7 @@ func issueAndRespondFirstPartyUserTokens(c *gin.Context, userUUID string, messag
 		"access_token":  accessToken.AccessToken,
 		"refresh_token": refreshToken.RefreshToken,
 		"token_type":    "Bearer",
-		"expires_in":    config.AppConfig.OAuth2.AccessTokenTTL,
+		"expires_in":    config.AppConfig.OAuth2.UserAccessTokenTTL(),
 		"scope":         scope,
 	}
 	for key, value := range extras {

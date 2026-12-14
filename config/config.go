@@ -144,6 +144,9 @@ type WebAuthnConfig struct {
 	SessionTTL    int
 }
 
+// MaxOAuth2UserSessionSeconds caps the time between login or refresh and the next refresh.
+const MaxOAuth2UserSessionSeconds = 14 * 24 * 60 * 60
+
 type OAuth2Config struct {
 	Issuer                          string
 	AuthorizationCodeTTL            int
@@ -162,6 +165,10 @@ type OAuth2Config struct {
 	// scope；清单内不属于已知服务 scope 集的条目一律不生效
 	// （super 与 db.* 类 scope 永远无法经此途径发行）。
 	ServiceScopeAllowlist map[string][]string
+}
+
+func (c OAuth2Config) UserAccessTokenTTL() int {
+	return min(c.AccessTokenTTL, MaxOAuth2UserSessionSeconds)
 }
 
 const ConfigFileName = "config.yaml"
@@ -384,8 +391,8 @@ func parseOAuth2Config(config map[string]interface{}) OAuth2Config {
 	}
 
 	refreshTokenTTL := getInt(oauth2, "refresh_token_ttl_sec")
-	if refreshTokenTTL == 0 {
-		refreshTokenTTL = 2592000
+	if refreshTokenTTL <= 0 || refreshTokenTTL > MaxOAuth2UserSessionSeconds {
+		refreshTokenTTL = MaxOAuth2UserSessionSeconds
 	}
 
 	publicRedirectURIs := getStringSlice(oauth2, "public_redirect_uris")

@@ -122,7 +122,7 @@ func (sc *StartupController) buildDefaultConfig() map[string]interface{} {
 			"issuer":                     "https://ha.mcnb.dev/",
 			"authorization_code_ttl_sec": 300,
 			"access_token_ttl_sec":       3600,
-			"refresh_token_ttl_sec":      2592000,
+			"refresh_token_ttl_sec":      config.MaxOAuth2UserSessionSeconds,
 			"super_client_id":            "hrpauth-internal-super",
 			"super_client_secret":        sc.generateManageToken(),
 			"super_client_extra_scopes":  []string{},

@@ -431,7 +431,7 @@ func migrateV3ToV4(cfg map[string]interface{}, tokenGen func() string) error {
 		oauth2["access_token_ttl_sec"] = 3600
 	}
 	if ttl, ok := oauth2["refresh_token_ttl_sec"]; !ok || ttl == 0 {
-		oauth2["refresh_token_ttl_sec"] = 2592000
+		oauth2["refresh_token_ttl_sec"] = MaxOAuth2UserSessionSeconds
 	}
 	if clientID, _ := oauth2["super_client_id"].(string); clientID == "" {
 		oauth2["super_client_id"] = "hrpauth-internal-super"

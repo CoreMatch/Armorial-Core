@@ -434,7 +434,7 @@ func (oc *OAuth2Controller) respondTokenPair(c *gin.Context, accessToken *models
 	respondOK(c, "OAuth2 token issued", gin.H{
 		"access_token":  accessToken.AccessToken,
 		"token_type":    "Bearer",
-		"expires_in":    config.AppConfig.OAuth2.AccessTokenTTL,
+		"expires_in":    config.AppConfig.OAuth2.UserAccessTokenTTL(),
 		"refresh_token": refreshToken.RefreshToken,
 		"scope":         scope,
 	})

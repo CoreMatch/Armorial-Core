@@ -390,32 +390,45 @@ func (os *OAuth2Service) ExchangeAuthorizationCode(clientID, code, redirectURI, 
 	return accessToken, refreshToken, nil
 }
 
+const maxUserSessionAge = time.Duration(config.MaxOAuth2UserSessionSeconds) * time.Second
+
+func usableRefreshTokens(query *gorm.DB, now time.Time) *gorm.DB {
+	return query.Where("revoked_at IS NULL AND expires_at > ? AND created_at > ?", now, now.Add(-maxUserSessionAge))
+}
+
 func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {
-	var refreshToken models.OAuth2RefreshToken
-	if err := database.DB.Where("refresh_token = ?", refreshTokenValue).First(&refreshToken).Error; err != nil {
-		return nil, nil, ErrOAuthInvalidGrant
-	}
-	if refreshToken.ClientID != clientID || refreshToken.RevokedAt != nil || time.Now().After(refreshToken.ExpiresAt) {
-		return nil, nil, ErrOAuthInvalidGrant
-	}
-	var scopes []string
-	if err := json.Unmarshal([]byte(refreshToken.Scopes), &scopes); err != nil {
-		return nil, nil, err
-	}
+	var accessToken *models.OAuth2AccessToken
+	var newRefreshToken *models.OAuth2RefreshToken
 
-	// 原子撤销 refresh token：首个并发请求成功，重复请求 RowsAffected==0。
-	now := time.Now()
-	res := database.DB.Model(&models.OAuth2RefreshToken{}).
-		Where("refresh_token = ? AND revoked_at IS NULL AND expires_at > ?", refreshTokenValue, now).
-		Update("revoked_at", &now)
-	if res.Error != nil {
-		return nil, nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, nil, ErrOAuthInvalidGrant
-	}
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var previous models.OAuth2RefreshToken
+		if err := tx.Where("refresh_token = ? AND client_id = ?", refreshTokenValue, clientID).First(&previous).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrOAuthInvalidGrant
+			}
+			return err
+		}
 
-	accessToken, newRefreshToken, err := os.issueUserTokens(clientID, refreshToken.UserID, scopes)
+		// Only one refresh request can consume the old token. A failed issuance rolls back consumption.
+		now := time.Now()
+		result := usableRefreshTokens(tx.Model(&models.OAuth2RefreshToken{}), now).
+			Where("id = ?", previous.ID).
+			Update("revoked_at", now)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrOAuthInvalidGrant
+		}
+
+		var scopes []string
+		if err := json.Unmarshal([]byte(previous.Scopes), &scopes); err != nil {
+			return err
+		}
+		var err error
+		accessToken, newRefreshToken, err = createUserTokenPair(tx, clientID, previous.UserID, scopes, now)
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -480,7 +493,11 @@ func (os *OAuth2Service) ResolveAccessToken(accessToken string) (*OAuth2TokenCon
 	if err := database.DB.Where("access_token = ?", accessToken).First(&token).Error; err != nil {
 		return nil, ErrOAuthInvalidGrant
 	}
-	if token.RevokedAt != nil || time.Now().After(token.ExpiresAt) {
+	now := time.Now()
+	if token.RevokedAt != nil || !now.Before(token.ExpiresAt) {
+		return nil, ErrOAuthInvalidGrant
+	}
+	if token.SubjectType == "user" && !token.CreatedAt.After(now.Add(-maxUserSessionAge)) {
 		return nil, ErrOAuthInvalidGrant
 	}
 
@@ -525,11 +542,16 @@ func (os *OAuth2Service) RevokeAccessToken(accessToken string) error {
 		Update("revoked_at", &now).Error
 }
 
-// CleanupExpiredAccessTokens 删除已过期或已撤销的 OAuth2 access token。
-// 返回被删除的行数。立即删除（无 grace period），符合 OAuth2 安全最佳实践。
+// CleanupExpiredAccessTokens retains expired access rows while a usable refresh token still references them.
 func (os *OAuth2Service) CleanupExpiredAccessTokens() (int64, error) {
 	now := time.Now()
-	result := database.DB.Where("expires_at < ? OR revoked_at IS NOT NULL", now).
+	// Deleting an access row cascades to its refresh rows, so check the same window used to authorize refresh.
+	activeRefresh := usableRefreshTokens(database.DB.Model(&models.OAuth2RefreshToken{}), now).
+		Select("1").
+		Where("oauth2_refresh_tokens.access_token_id = oauth2_access_tokens.id")
+	result := database.DB.
+		Where("revoked_at IS NOT NULL OR ((expires_at <= ? OR (subject_type = ? AND created_at <= ?)) AND NOT EXISTS (?))",
+			now, "user", now.Add(-maxUserSessionAge), activeRefresh).
 		Delete(&models.OAuth2AccessToken{})
 	if result.Error != nil {
 		return 0, result.Error
@@ -554,31 +576,44 @@ func (os *OAuth2Service) IssueFirstPartyUserTokens(userID string) (*models.OAuth
 }
 
 func (os *OAuth2Service) issueUserTokens(clientID, userID string, scopes []string) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {
-	uid := userID
+	var accessToken *models.OAuth2AccessToken
+	var refreshToken *models.OAuth2RefreshToken
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		var err error
+		accessToken, refreshToken, err = createUserTokenPair(tx, clientID, userID, scopes, time.Now())
+		return err
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return accessToken, refreshToken, nil
+}
+
+func createUserTokenPair(tx *gorm.DB, clientID, userID string, scopes []string, now time.Time) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {
+	oauth := config.AppConfig.OAuth2
 	accessToken := &models.OAuth2AccessToken{
 		AccessToken: utils.GenerateRandomToken(32),
 		ClientID:    clientID,
-		UserID:      &uid,
+		UserID:      &userID,
 		Scopes:      mustMarshalStringSlice(scopes),
 		SubjectType: "user",
-		ExpiresAt:   time.Now().Add(time.Duration(config.AppConfig.OAuth2.AccessTokenTTL) * time.Second),
+		CreatedAt:   now,
+		ExpiresAt:   now.Add(time.Duration(oauth.UserAccessTokenTTL()) * time.Second),
 	}
-	refreshToken := &models.OAuth2RefreshToken{
-		RefreshToken: utils.GenerateRandomToken(32),
-		ClientID:     clientID,
-		UserID:       userID,
-		Scopes:       mustMarshalStringSlice(scopes),
-		ExpiresAt:    time.Now().Add(time.Duration(config.AppConfig.OAuth2.RefreshTokenTTL) * time.Second),
+	if err := tx.Create(accessToken).Error; err != nil {
+		return nil, nil, err
 	}
 
-	err := database.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Create(accessToken).Error; err != nil {
-			return err
-		}
-		refreshToken.AccessTokenID = accessToken.ID
-		return tx.Create(refreshToken).Error
-	})
-	if err != nil {
+	refreshToken := &models.OAuth2RefreshToken{
+		RefreshToken:  utils.GenerateRandomToken(32),
+		AccessTokenID: accessToken.ID,
+		ClientID:      clientID,
+		UserID:        userID,
+		Scopes:        accessToken.Scopes,
+		CreatedAt:     now,
+		ExpiresAt:     now.Add(time.Duration(oauth.RefreshTokenTTL) * time.Second),
+	}
+	if err := tx.Create(refreshToken).Error; err != nil {
 		return nil, nil, err
 	}
 	return accessToken, refreshToken, nil

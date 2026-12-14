@@ -1,0 +1,128 @@
+package services
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/lnb/HRPAuth-Backend-Go/config"
+	"github.com/lnb/HRPAuth-Backend-Go/database"
+	"github.com/lnb/HRPAuth-Backend-Go/models"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+func setupRefreshTokenDB(t *testing.T) {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "oauth2.db")+"?_foreign_keys=on"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	// SQLite needs a text column in place of MySQL's subject_type enum.
+	if err := db.Exec(`CREATE TABLE oauth2_access_tokens (
+		id INTEGER PRIMARY KEY, access_token TEXT UNIQUE, client_id TEXT, user_id TEXT,
+		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT,
+		expires_at DATETIME, revoked_at DATETIME, created_at DATETIME
+	)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec(`CREATE TABLE oauth2_refresh_tokens (
+		id INTEGER PRIMARY KEY, refresh_token TEXT UNIQUE, client_id TEXT, user_id TEXT,
+		scopes TEXT, expires_at DATETIME, revoked_at DATETIME, created_at DATETIME,
+		access_token_id INTEGER NOT NULL REFERENCES oauth2_access_tokens(id) ON DELETE CASCADE
+	)`).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	oldDB, oldConfig := database.DB, config.AppConfig
+	database.DB = db
+	config.AppConfig = &config.Config{OAuth2: config.OAuth2Config{
+		PublicClientID: "test-client", AccessTokenTTL: 3600, RefreshTokenTTL: config.MaxOAuth2UserSessionSeconds,
+	}}
+	t.Cleanup(func() {
+		database.DB, config.AppConfig = oldDB, oldConfig
+	})
+}
+
+// Seed the lifetimes a previous Core version would have issued.
+func seedLegacyTokenPair(t *testing.T, issuedAt time.Time) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken) {
+	t.Helper()
+	access, refresh, err := createUserTokenPair(database.DB, "test-client", "test-user", nil, issuedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.DB.Model(refresh).Update("expires_at", issuedAt.Add(30*24*time.Hour)).Error; err != nil {
+		t.Fatal(err)
+	}
+	return access, refresh
+}
+
+func TestOAuth2CleanupPreservesRefreshWindow(t *testing.T) {
+	setupRefreshTokenDB(t)
+	service := NewOAuth2Service()
+	now := time.Now()
+	_, recent := seedLegacyTokenPair(t, now.Add(-maxUserSessionAge+time.Hour))
+	_, inactive := seedLegacyTokenPair(t, now.Add(-maxUserSessionAge))
+
+	if _, _, err := service.RefreshUserToken("test-client", inactive.RefreshToken); !errors.Is(err, ErrOAuthInvalidGrant) {
+		t.Fatalf("legacy refresh token at the 14-day cutoff: %v", err)
+	}
+	deleted, err := service.CleanupExpiredAccessTokens()
+	if err != nil || deleted != 1 {
+		t.Fatalf("cleanup deleted %d access rows, want 1: %v", deleted, err)
+	}
+	if err := database.DB.First(&models.OAuth2RefreshToken{}, inactive.ID).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("expected cascade deletion of inactive refresh token, got %v", err)
+	}
+
+	_, rotated, err := service.RefreshUserToken("test-client", recent.RefreshToken)
+	if err != nil {
+		t.Fatalf("token within refresh window was lost in cleanup: %v", err)
+	}
+	if rotated.RefreshToken == recent.RefreshToken || rotated.CreatedAt.Before(now) ||
+		rotated.ExpiresAt.Sub(rotated.CreatedAt) != maxUserSessionAge {
+		t.Fatal("rotation did not issue a new 14-day refresh window")
+	}
+	if _, _, err := service.RefreshUserToken("test-client", recent.RefreshToken); !errors.Is(err, ErrOAuthInvalidGrant) {
+		t.Fatalf("expected rotated token to be single-use, got %v", err)
+	}
+}
+
+func TestOAuth2RefreshRollsBackConsumptionWhenIssuanceFails(t *testing.T) {
+	setupRefreshTokenDB(t)
+	service := NewOAuth2Service()
+	_, previous := seedLegacyTokenPair(t, time.Now())
+	if err := database.DB.Exec(`CREATE TRIGGER fail_refresh BEFORE INSERT ON oauth2_refresh_tokens
+		BEGIN SELECT RAISE(ABORT, 'refresh insert failed'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := service.RefreshUserToken("test-client", previous.RefreshToken); err == nil {
+		t.Fatal("expected a failed refresh while insertion is blocked")
+	}
+	if err := database.DB.Exec("DROP TRIGGER fail_refresh").Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := service.RefreshUserToken("test-client", previous.RefreshToken); err != nil {
+		t.Fatalf("failed issuance consumed the previous refresh token: %v", err)
+	}
+}
+
+func TestOAuth2UserAccessCannotOutliveInactivityLimit(t *testing.T) {
+	setupRefreshTokenDB(t)
+	service := NewOAuth2Service()
+	now := time.Now()
+	access, _ := seedLegacyTokenPair(t, now.Add(-maxUserSessionAge))
+	if err := database.DB.Model(access).Update("expires_at", now.Add(time.Hour)).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.ResolveAccessToken(access.AccessToken); !errors.Is(err, ErrOAuthInvalidGrant) {
+		t.Fatalf("legacy user access token at the 14-day cutoff: %v", err)
+	}
+}
