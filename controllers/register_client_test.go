@@ -58,6 +58,7 @@ func setupRegisterClientEnv(t *testing.T) *gin.Engine {
 			subject_type varchar(10),
 			target_uid INTEGER,
 			target_email varchar(255),
+			resource varchar(255),
 			expires_at datetime,
 			revoked_at datetime,
 			created_at datetime

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/mail"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,7 +55,8 @@ func (ac *AuthController) VerifyToken(c *gin.Context) {
 	}
 
 	var req struct {
-		Token string `json:"token"`
+		Token    string `json:"token"`
+		Resource string `json:"resource"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		respondError(c, http.StatusBadRequest, CodeInvalidJSONBody, "Invalid request body")
@@ -62,6 +64,25 @@ func (ac *AuthController) VerifyToken(c *gin.Context) {
 	}
 
 	oauth2Service := services.NewOAuth2Service()
+	if req.Resource != "" {
+		verifier, err := oauth2Service.ResolveAccessToken(bearerTokenFromRequest(c))
+		if err != nil || !verifier.IsService || verifier.IsSuper || !slices.Contains(verifier.Scopes, "ops.token.verify") {
+			respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "resource verification requires a dedicated service credential")
+			return
+		}
+		tokenCtx, err := oauth2Service.ResolveResourceAccessToken(req.Token, req.Resource)
+		if err != nil {
+			respondError(c, http.StatusUnauthorized, CodeOAuthInvalidGrant, "Invalid or expired token")
+			return
+		}
+		respondOK(c, "Token verified", gin.H{
+			"is_service": true,
+			"scopes":     tokenCtx.Scopes,
+			"client_id":  tokenCtx.Token.ClientID,
+			"resource":   *tokenCtx.Token.Resource,
+		})
+		return
+	}
 	tokenCtx, err := oauth2Service.ResolveAccessToken(req.Token)
 	if err != nil {
 		respondError(c, http.StatusUnauthorized, CodeOAuthInvalidGrant, "Invalid or expired token")

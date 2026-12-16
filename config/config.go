@@ -165,6 +165,7 @@ type OAuth2Config struct {
 	// scope；清单内不属于已知服务 scope 集的条目一律不生效
 	// （super 与 db.* 类 scope 永远无法经此途径发行）。
 	ServiceScopeAllowlist map[string][]string
+	ServiceTokenResources map[string]string
 }
 
 func (c OAuth2Config) UserAccessTokenTTL() int {
@@ -416,7 +417,19 @@ func parseOAuth2Config(config map[string]interface{}) OAuth2Config {
 		EnforcedOpsScopes:               getStringSlice(oauth2, "enforced_ops_scopes"),
 		DisableLegacyClientRegistration: getBool(oauth2, "disable_legacy_client_registration"),
 		ServiceScopeAllowlist:           parseServiceScopeAllowlist(oauth2),
+		ServiceTokenResources:           parseServiceTokenResources(oauth2),
 	}
+}
+
+func parseServiceTokenResources(oauth2 map[string]interface{}) map[string]string {
+	raw := getMap(oauth2, "service_token_resources")
+	resources := make(map[string]string, len(raw))
+	for id, value := range raw {
+		// Retain invalid entries as empty grants so malformed configuration
+		// cannot turn a resource-only client into a legacy client.
+		resources[id], _ = value.(string)
+	}
+	return resources
 }
 
 // parseServiceScopeAllowlist 解析可选的 oauth2.service_scope_allowlist

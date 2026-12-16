@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ var (
 	ErrOAuthInvalidCodeChallenge = errors.New("invalid_code_challenge")
 	ErrOAuthAccessDenied         = errors.New("access_denied")
 	ErrOAuthInvalidTarget        = errors.New("invalid_target")
+	ErrOAuthInvalidResource      = errors.New("invalid_resource")
 	ErrOAuthInsufficientScope    = errors.New("insufficient_scope")
 	// ErrOAuthInvalidClientMetadata is the RFC 7591 §3.2.2 error for a
 	// self-service registration request whose client metadata (service name
@@ -435,13 +437,26 @@ func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*
 	return accessToken, newRefreshToken, nil
 }
 
-func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models.OAuth2Client, credentialID, scope, targetUID, targetEmail string) (*models.OAuth2AccessToken, error) {
+func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models.OAuth2Client, credentialID, scope, targetUID, targetEmail, resource string) (*models.OAuth2AccessToken, error) {
 	if !os.supportsGrantType(client, "client_credentials") {
 		return nil, ErrOAuthUnauthorizedClient
 	}
 	scopes, err := os.resolveRequestedScopes(client, scope)
 	if err != nil {
 		return nil, err
+	}
+	allowedResource, bound := config.AppConfig.OAuth2.ServiceTokenResources[client.ClientID]
+	if bound {
+		if client.IsSuper || resource != allowedResource || !validServiceResource(resource) || targetUID != "" || targetEmail != "" {
+			return nil, ErrOAuthInvalidResource
+		}
+		if len(scopes) == 0 || !allRWScopes(scopes) {
+			return nil, ErrOAuthInvalidScope
+		}
+	} else if resource != "" {
+		return nil, ErrOAuthInvalidResource
+	} else if slices.ContainsFunc(scopes, isRWServiceScope) {
+		return nil, ErrOAuthInvalidScope
 	}
 	if (targetUID != "" || targetEmail != "") && !containsAny(scopes, targetedServiceScopes()) {
 		return nil, ErrOAuthInsufficientScope
@@ -453,6 +468,9 @@ func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models
 		Scopes:      mustMarshalStringSlice(scopes),
 		SubjectType: "service",
 		ExpiresAt:   time.Now().Add(time.Duration(config.AppConfig.OAuth2.AccessTokenTTL) * time.Second),
+	}
+	if bound {
+		token.Resource = &resource
 	}
 	if targetUID != "" {
 		if uid, ok := utils.ParseUintString(targetUID); ok {
@@ -489,11 +507,29 @@ func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models
 }
 
 func (os *OAuth2Service) ResolveAccessToken(accessToken string) (*OAuth2TokenContext, error) {
+	return os.resolveAccessToken(accessToken, "")
+}
+
+func (os *OAuth2Service) ResolveResourceAccessToken(accessToken, resource string) (*OAuth2TokenContext, error) {
+	if !validServiceResource(resource) {
+		return nil, ErrOAuthInvalidGrant
+	}
+	return os.resolveAccessToken(accessToken, resource)
+}
+
+func (os *OAuth2Service) resolveAccessToken(accessToken, resource string) (*OAuth2TokenContext, error) {
 	var token models.OAuth2AccessToken
 	if err := database.DB.Where("access_token = ?", accessToken).First(&token).Error; err != nil {
 		return nil, ErrOAuthInvalidGrant
 	}
 	now := time.Now()
+	if resource == "" {
+		if token.Resource != nil {
+			return nil, ErrOAuthInvalidGrant
+		}
+	} else if token.Resource == nil || *token.Resource != resource || token.SubjectType != "service" {
+		return nil, ErrOAuthInvalidGrant
+	}
 	if token.RevokedAt != nil || !now.Before(token.ExpiresAt) {
 		return nil, ErrOAuthInvalidGrant
 	}
@@ -505,10 +541,17 @@ func (os *OAuth2Service) ResolveAccessToken(accessToken string) (*OAuth2TokenCon
 	if err != nil {
 		return nil, err
 	}
+	allowedResource, bound := config.AppConfig.OAuth2.ServiceTokenResources[client.ClientID]
+	if (bound && resource == "") || (resource != "" && (client.IsSuper || allowedResource != resource)) {
+		return nil, ErrOAuthInvalidGrant
+	}
 
 	scopes := []string{}
 	if err := json.Unmarshal([]byte(token.Scopes), &scopes); err != nil {
 		return nil, err
+	}
+	if resource != "" && (len(scopes) == 0 || !allRWScopes(scopes)) {
+		return nil, ErrOAuthInvalidGrant
 	}
 
 	ctx := &OAuth2TokenContext{
@@ -533,6 +576,26 @@ func (os *OAuth2Service) ResolveAccessToken(accessToken string) (*OAuth2TokenCon
 		}
 	}
 	return ctx, nil
+}
+
+var rwServiceScopes = []string{
+	"rw_lobby_read", "rw_binding_decide", "rw_challenge_register", "rw_challenge_consume", "rw_binding_submit",
+}
+
+func isRWServiceScope(scope string) bool {
+	return slices.Contains(rwServiceScopes, scope)
+}
+
+func allRWScopes(scopes []string) bool {
+	return !slices.ContainsFunc(scopes, func(scope string) bool { return !isRWServiceScope(scope) })
+}
+
+func validServiceResource(resource string) bool {
+	if len(resource) == 0 || len(resource) > 255 || strings.ContainsAny(resource, "?# \t\r\n") {
+		return false
+	}
+	u, err := url.Parse(resource)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil
 }
 
 func (os *OAuth2Service) RevokeAccessToken(accessToken string) error {

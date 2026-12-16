@@ -39,7 +39,7 @@ func setupClaimTestEnv(t *testing.T) *gin.Engine {
 	}
 	if err := db.Exec(`CREATE TABLE oauth2_access_tokens (
 		id INTEGER PRIMARY KEY, access_token TEXT, client_id TEXT, user_id TEXT,
-		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT,
+		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT, resource TEXT,
 		expires_at DATETIME, revoked_at DATETIME, created_at DATETIME
 	)`).Error; err != nil {
 		t.Fatalf("create access token table: %v", err)

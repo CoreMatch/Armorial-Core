@@ -89,7 +89,7 @@ func managedScopes(scopes []string) ([]string, error) {
 	known := serviceSiteScopes()
 	granted := make([]string, 0, len(scopes))
 	for _, scope := range scopes {
-		if !slices.Contains(known, scope) || slices.Contains(granted, scope) {
+		if (!slices.Contains(known, scope) && !isRWServiceScope(scope)) || slices.Contains(granted, scope) {
 			return nil, ErrOAuthInvalidClientMetadata
 		}
 		granted = append(granted, scope)
@@ -346,14 +346,14 @@ func authenticateOAuthClient(tx *gorm.DB, clientID, secret string, lock bool) (*
 	return &client, id, nil
 }
 
-func (os *OAuth2Service) ExchangeClientCredentials(clientID, secret, scope, targetUID, targetEmail string) (*models.OAuth2AccessToken, error) {
+func (os *OAuth2Service) ExchangeClientCredentials(clientID, secret, scope, targetUID, targetEmail, resource string) (*models.OAuth2AccessToken, error) {
 	var token *models.OAuth2AccessToken
 	err := database.DB.Transaction(func(tx *gorm.DB) error {
 		client, credentialID, err := authenticateOAuthClient(tx, clientID, secret, true)
 		if err != nil {
 			return err
 		}
-		token, err = os.issueClientCredentialsToken(tx, client, credentialID, scope, targetUID, targetEmail)
+		token, err = os.issueClientCredentialsToken(tx, client, credentialID, scope, targetUID, targetEmail, resource)
 		return err
 	})
 	return token, err

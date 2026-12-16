@@ -67,6 +67,7 @@ const (
 	CodeOAuthInvalidClient             = "oauth_invalid_client"
 	CodeOAuthInvalidGrant              = "oauth_invalid_grant"
 	CodeOAuthInvalidScope              = "oauth_invalid_scope"
+	CodeOAuthInvalidTarget             = "oauth_invalid_target"
 	CodeOAuthUnauthorizedClient        = "oauth_unauthorized_client"
 	CodeOAuthInvalidRedirectURI        = "oauth_invalid_redirect_uri"
 	CodeOAuthUnsupportedGrantType      = "oauth_unsupported_grant_type"

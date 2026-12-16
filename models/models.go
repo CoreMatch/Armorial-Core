@@ -95,6 +95,7 @@ type OAuth2AccessToken struct {
 	SubjectType string     `gorm:"type:enum('user','service');column:subject_type"`
 	TargetUID   *uint      `gorm:"column:target_uid;index"`
 	TargetEmail *string    `gorm:"type:varchar(255);column:target_email;index"`
+	Resource    *string    `gorm:"type:varchar(255);column:resource;default:null"`
 	ExpiresAt   time.Time  `gorm:"column:expires_at;index"`
 	RevokedAt   *time.Time `gorm:"column:revoked_at"`
 	CreatedAt   time.Time  `gorm:"column:created_at"`

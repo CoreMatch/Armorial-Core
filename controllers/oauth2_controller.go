@@ -49,6 +49,7 @@ type TokenRequest struct {
 	Scope        string `form:"scope" json:"scope"`
 	TargetUID    string `form:"target_uid" json:"target_uid"`
 	TargetEmail  string `form:"target_email" json:"target_email"`
+	Resource     string `form:"resource" json:"resource"`
 }
 
 type RevokeRequest struct {
@@ -242,11 +243,18 @@ func (oc *OAuth2Controller) Token(c *gin.Context) {
 		return
 	}
 
+	if req.Resource != "" && req.GrantType != "client_credentials" {
+		oc.respondOAuthError(c, services.ErrOAuthInvalidResource)
+		return
+	}
 	if req.GrantType == "client_credentials" {
-		accessToken, err := oc.oauth2Service.ExchangeClientCredentials(clientID, clientSecret, req.Scope, req.TargetUID, req.TargetEmail)
+		accessToken, err := oc.oauth2Service.ExchangeClientCredentials(clientID, clientSecret, req.Scope, req.TargetUID, req.TargetEmail, req.Resource)
 		if err != nil {
 			oc.respondOAuthError(c, err)
 			return
+		}
+		if accessToken.Resource != nil {
+			c.Header("Cache-Control", "no-store")
 		}
 		respondOK(c, "OAuth2 token issued", gin.H{
 			"access_token": accessToken.AccessToken,
@@ -448,6 +456,8 @@ func (oc *OAuth2Controller) respondOAuthError(c *gin.Context, err error) {
 		respondError(c, http.StatusBadRequest, CodeOAuthInvalidGrant, "invalid grant")
 	case errors.Is(err, services.ErrOAuthInvalidScope):
 		respondError(c, http.StatusBadRequest, CodeOAuthInvalidScope, "invalid scope")
+	case errors.Is(err, services.ErrOAuthInvalidResource):
+		respondError(c, http.StatusBadRequest, CodeOAuthInvalidTarget, "invalid resource")
 	case errors.Is(err, services.ErrOAuthUnauthorizedClient):
 		respondError(c, http.StatusBadRequest, CodeOAuthUnauthorizedClient, "unauthorized client")
 	case errors.Is(err, services.ErrOAuthInvalidRedirectURI):
