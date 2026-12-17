@@ -256,3 +256,45 @@ func TestVerifyTokenUserDeleted(t *testing.T) {
 		t.Fatalf("status = %d, want 401 for a token whose user is gone", w.Code)
 	}
 }
+
+func TestRWAccountStatusRequiresDedicatedScopeAndChecksDeletion(t *testing.T) {
+	r := setupVerifyTokenEnv(t)
+	r.POST("/internal/rw/account-status", NewAuthController().RWAccountStatus)
+	client := models.OAuth2Client{
+		ClientID: "rw-status", Name: "RW status", Type: "confidential", IsInternal: true, IsActive: true,
+		GrantTypes: `["client_credentials"]`, Scopes: `["ops.rw.accounts.read"]`,
+	}
+	account := models.User{UUID: "d1000000000000000000000000000001", Username: "fixture", Password: "fixture"}
+	for _, value := range []any{&client, &account, &models.OAuth2AccessToken{
+		AccessToken: "rw-dedicated", ClientID: client.ClientID, Scopes: client.Scopes,
+		SubjectType: "service", ExpiresAt: time.Now().Add(time.Minute),
+	}} {
+		if err := database.DB.Create(value).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	call := func(bearer, id string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/internal/rw/account-status", bytes.NewBufferString(`{"uuid":"`+id+`"}`))
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w
+	}
+	for _, bearer := range []string{"test-manage-token", "not-a-token"} {
+		if w := call(bearer, account.UUID); w.Code != http.StatusForbidden {
+			t.Fatalf("non-dedicated credential returned %d", w.Code)
+		}
+	}
+	if w := call("rw-dedicated", account.UUID); w.Code != http.StatusOK || verifyTokenData(t, w)["active"] != true {
+		t.Fatalf("active account status %d", w.Code)
+	}
+	if err := database.DB.Model(&account).Update("deleted_at", time.Now()).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{account.UUID, "d1000000000000000000000000000002"} {
+		if w := call("rw-dedicated", id); w.Code != http.StatusOK || verifyTokenData(t, w)["active"] != false {
+			t.Fatalf("inactive account status %d", w.Code)
+		}
+	}
+}
