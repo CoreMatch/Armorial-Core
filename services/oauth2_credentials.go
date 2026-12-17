@@ -38,6 +38,7 @@ var opsServiceScopes = []string{
 	"ops.token.verify",
 	"ops.credentials.verify",
 	"ops.users.read",
+	"ops.rw.accounts.read",
 	"ops.users.claim",
 	"ops.migrations.read",
 	"ops.migrations.rollback",

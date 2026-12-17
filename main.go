@@ -214,6 +214,7 @@ func main() {
 		api.GET("/logout", authCtrl.Logout)
 		api.POST("/internal/verify-credentials", authCtrl.VerifyCredentials)
 		api.POST("/internal/verify-token", authCtrl.VerifyToken)
+		api.POST("/internal/rw/account-status", authCtrl.RWAccountStatus)
 		api.POST("/internal/claim-user", authCtrl.ClaimUserInternal)
 		api.GET("/internal/migrations/:migration_id", authCtrl.MigrationStatusInternal)
 		api.POST("/internal/migrations/:migration_id/rollback", authCtrl.MigrationRollbackInternal)

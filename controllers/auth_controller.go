@@ -112,6 +112,35 @@ func (ac *AuthController) VerifyToken(c *gin.Context) {
 	})
 }
 
+// RWAccountStatus reports the account eligibility needed by a delegated RW session.
+func (ac *AuthController) RWAccountStatus(c *gin.Context) {
+	token, err := services.NewOAuth2Service().ResolveAccessToken(bearerTokenFromRequest(c))
+	if err != nil || !token.IsService || token.IsSuper || !slices.Contains(token.Scopes, "ops.rw.accounts.read") {
+		respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "dedicated RW account status scope required")
+		return
+	}
+	var request struct {
+		UUID string `json:"uuid"`
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
+	if err := c.ShouldBindJSON(&request); err != nil || len(request.UUID) != 32 {
+		respondError(c, http.StatusBadRequest, CodeInvalidRequest, "invalid account identifier")
+		return
+	}
+	if id, err := uuid.Parse(request.UUID); err != nil || id == uuid.Nil || request.UUID != strings.ToLower(request.UUID) {
+		respondError(c, http.StatusBadRequest, CodeInvalidRequest, "invalid account identifier")
+		return
+	}
+	var account models.User
+	err = database.DB.WithContext(c.Request.Context()).Select("uid", "deleted_at").
+		Where("uuid = ?", request.UUID).Take(&account).Error
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		respondError(c, http.StatusInternalServerError, CodeInternalError, "account status unavailable")
+		return
+	}
+	respondOK(c, "account status checked", gin.H{"active": err == nil && account.DeletedAt == nil})
+}
+
 func (ac *AuthController) VerifyCredentials(c *gin.Context) {
 	if !requireOpsScope(c, "ops.credentials.verify") {
 		return
