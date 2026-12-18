@@ -682,6 +682,10 @@ func createUserTokenPair(tx *gorm.DB, clientID, userID string, scopes []string, 
 		return nil, nil, err
 	}
 
+	refreshTTL := time.Duration(oauth.RefreshTokenTTL) * time.Second
+	if clientID == DesktopID {
+		refreshTTL = 14 * 24 * time.Hour
+	}
 	refreshToken := &models.OAuth2RefreshToken{
 		RefreshToken:  utils.GenerateRandomToken(32),
 		AccessTokenID: accessToken.ID,
@@ -689,7 +693,7 @@ func createUserTokenPair(tx *gorm.DB, clientID, userID string, scopes []string, 
 		UserID:        userID,
 		Scopes:        accessToken.Scopes,
 		CreatedAt:     now,
-		ExpiresAt:     now.Add(time.Duration(oauth.RefreshTokenTTL) * time.Second),
+		ExpiresAt:     now.Add(refreshTTL),
 	}
 	if err := tx.Create(refreshToken).Error; err != nil {
 		return nil, nil, err

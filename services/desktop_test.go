@@ -10,6 +10,7 @@ import (
 
 func TestDesktopFamilyIsolation(t *testing.T) {
 	setupRefreshTokenDB(t)
+	config.AppConfig.OAuth2.RefreshTokenTTL = 30 * 24 * 3600
 	db := database.DB
 	for _, statement := range []string{
 		"CREATE TABLE users (uuid TEXT PRIMARY KEY, uid INTEGER, deleted_at DATETIME)",
@@ -59,6 +60,9 @@ func TestDesktopFamilyIsolation(t *testing.T) {
 	next, nextRefresh, err := svc.RefreshUserToken(DesktopID, refresh.RefreshToken)
 	if err != nil || next.RevokeHandle != parent.RevokeHandle {
 		t.Fatalf("rotation: %v", err)
+	}
+	if refresh.ExpiresAt.Sub(refresh.CreatedAt) != 14*24*time.Hour || nextRefresh.ExpiresAt.Sub(nextRefresh.CreatedAt) != 14*24*time.Hour {
+		t.Fatal("desktop inactivity window depends on site configuration")
 	}
 	if _, err = DesktopSession("renew", next.AccessToken, lease, ""); err != nil {
 		t.Fatal(err)
