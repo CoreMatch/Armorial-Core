@@ -70,6 +70,15 @@ func (ac *AuthController) VerifyToken(c *gin.Context) {
 			respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "resource verification requires a dedicated service credential")
 			return
 		}
+		if strings.HasPrefix(req.Token, "sc1_") {
+			ctx, err := services.ResolveDesktopChild(req.Token, req.Resource, verifier.Token.ClientID)
+			if err != nil {
+				respondError(c, http.StatusUnauthorized, CodeOAuthInvalidGrant, "Invalid desktop grant")
+				return
+			}
+			respondOK(c, "Desktop grant verified", gin.H{"uid": ctx.User.UID, "uuid": ctx.User.UUID, "username": ctx.User.Username, "email": ctx.User.Email, "is_service": false, "scopes": ctx.Scopes, "client_id": ctx.Token.ClientID, "resource": req.Resource, "family_id": *ctx.Token.DesktopFamily})
+			return
+		}
 		tokenCtx, err := oauth2Service.ResolveResourceAccessToken(req.Token, req.Resource)
 		if err != nil {
 			respondError(c, http.StatusUnauthorized, CodeOAuthInvalidGrant, "Invalid or expired token")

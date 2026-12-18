@@ -27,6 +27,7 @@ func setupRefreshTokenDB(t *testing.T) {
 
 	// SQLite needs a text column in place of MySQL's subject_type enum.
 	if err := db.Exec(`CREATE TABLE oauth2_access_tokens (
+        desktop_family TEXT, desktop_lease TEXT,
 		id INTEGER PRIMARY KEY, access_token TEXT UNIQUE, client_id TEXT, user_id TEXT,
 		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT, resource TEXT,
 		expires_at DATETIME, revoked_at DATETIME, created_at DATETIME

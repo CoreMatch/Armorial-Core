@@ -50,6 +50,7 @@ func setupVerifyTokenEnv(t *testing.T) *gin.Engine {
 			updated_at datetime
 		)`,
 		`CREATE TABLE oauth2_access_tokens (
+        desktop_family TEXT, desktop_lease TEXT,
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			access_token varchar(255) UNIQUE,
 			client_id varchar(100),

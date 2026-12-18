@@ -192,6 +192,7 @@ func main() {
 		api.POST("/oauth/login-ticket", oauth2Ctrl.LoginTicket)
 		api.POST("/oauth/authorize/decision", oauth2Ctrl.AuthorizeDecision)
 		api.POST("/oauth/token", oauth2Ctrl.Token)
+		api.POST("/oauth/desktop/session", oauth2Ctrl.DesktopSession)
 		api.POST("/oauth/revoke", oauth2Ctrl.Revoke)
 		api.POST("/oauth/register", oauth2Ctrl.RegisterClient)
 		api.POST("/internal/oauth/clients", oauth2Ctrl.CreateServiceClient)

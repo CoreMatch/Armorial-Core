@@ -166,6 +166,7 @@ type OAuth2Config struct {
 	// （super 与 db.* 类 scope 永远无法经此途径发行）。
 	ServiceScopeAllowlist map[string][]string
 	ServiceTokenResources map[string]string
+	DesktopVerifiers      map[string]string
 }
 
 func (c OAuth2Config) UserAccessTokenTTL() int {
@@ -417,12 +418,13 @@ func parseOAuth2Config(config map[string]interface{}) OAuth2Config {
 		EnforcedOpsScopes:               getStringSlice(oauth2, "enforced_ops_scopes"),
 		DisableLegacyClientRegistration: getBool(oauth2, "disable_legacy_client_registration"),
 		ServiceScopeAllowlist:           parseServiceScopeAllowlist(oauth2),
-		ServiceTokenResources:           parseServiceTokenResources(oauth2),
+		ServiceTokenResources:           parseResourceMap(oauth2, "service_token_resources"),
+		DesktopVerifiers:                parseResourceMap(oauth2, "desktop_verifiers"),
 	}
 }
 
-func parseServiceTokenResources(oauth2 map[string]interface{}) map[string]string {
-	raw := getMap(oauth2, "service_token_resources")
+func parseResourceMap(oauth2 map[string]interface{}, key string) map[string]string {
+	raw := getMap(oauth2, key)
 	resources := make(map[string]string, len(raw))
 	for id, value := range raw {
 		// Retain invalid entries as empty grants so malformed configuration

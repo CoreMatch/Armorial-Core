@@ -87,18 +87,21 @@ func (OAuth2AuthorizationCode) TableName() string {
 }
 
 type OAuth2AccessToken struct {
-	ID          uint       `gorm:"primaryKey;autoIncrement;column:id"`
-	AccessToken string     `gorm:"type:varchar(255);uniqueIndex;column:access_token"`
-	ClientID    string     `gorm:"type:varchar(100);column:client_id;index"`
-	UserID      *string    `gorm:"type:varchar(32);column:user_id;index"`
-	Scopes      string     `gorm:"type:text;column:scopes"`
-	SubjectType string     `gorm:"type:enum('user','service');column:subject_type"`
-	TargetUID   *uint      `gorm:"column:target_uid;index"`
-	TargetEmail *string    `gorm:"type:varchar(255);column:target_email;index"`
-	Resource    *string    `gorm:"type:varchar(255);column:resource;default:null"`
-	ExpiresAt   time.Time  `gorm:"column:expires_at;index"`
-	RevokedAt   *time.Time `gorm:"column:revoked_at"`
-	CreatedAt   time.Time  `gorm:"column:created_at"`
+	DesktopFamily *string    `gorm:"column:desktop_family;default:null"`
+	DesktopLease  *string    `gorm:"column:desktop_lease;default:null"`
+	RevokeHandle  string     `gorm:"-" json:"-"`
+	ID            uint       `gorm:"primaryKey;autoIncrement;column:id"`
+	AccessToken   string     `gorm:"type:varchar(255);uniqueIndex;column:access_token"`
+	ClientID      string     `gorm:"type:varchar(100);column:client_id;index"`
+	UserID        *string    `gorm:"type:varchar(32);column:user_id;index"`
+	Scopes        string     `gorm:"type:text;column:scopes"`
+	SubjectType   string     `gorm:"type:enum('user','service');column:subject_type"`
+	TargetUID     *uint      `gorm:"column:target_uid;index"`
+	TargetEmail   *string    `gorm:"type:varchar(255);column:target_email;index"`
+	Resource      *string    `gorm:"type:varchar(255);column:resource;default:null"`
+	ExpiresAt     time.Time  `gorm:"column:expires_at;index"`
+	RevokedAt     *time.Time `gorm:"column:revoked_at"`
+	CreatedAt     time.Time  `gorm:"column:created_at"`
 }
 
 func (OAuth2AccessToken) TableName() string {

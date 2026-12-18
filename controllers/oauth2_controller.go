@@ -39,6 +39,11 @@ type AuthorizationDecisionRequest struct {
 }
 
 type TokenRequest struct {
+	SubjectToken string `form:"subject_token" json:"subject_token"`
+	SubjectType  string `form:"subject_token_type" json:"subject_token_type"`
+	LeaseID      string `form:"lease_id" json:"lease_id"`
+	ActorToken   string `form:"actor_token" json:"actor_token"`
+	Audience     string `form:"audience" json:"audience"`
 	GrantType    string `form:"grant_type" json:"grant_type"`
 	Code         string `form:"code" json:"code"`
 	RedirectURI  string `form:"redirect_uri" json:"redirect_uri"`
@@ -181,7 +186,7 @@ func (oc *OAuth2Controller) Authorize(c *gin.Context) {
 		"redirect_uri":           redirectURI,
 		"scope":                  strings.Join(scopes, " "),
 		"state":                  state,
-		"skip_consent":           true,
+		"skip_consent":           client.ClientID != services.DesktopID,
 		"authorization_code_ttl": config.AppConfig.OAuth2.AuthorizationCodeTTL,
 	})
 }
@@ -190,6 +195,10 @@ func (oc *OAuth2Controller) AuthorizeDecision(c *gin.Context) {
 	var req AuthorizationDecisionRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		respondError(c, http.StatusBadRequest, CodeInvalidJSONBody, "Invalid request body")
+		return
+	}
+	if strings.EqualFold(req.ClientID, services.DesktopID) {
+		oc.desktopDecision(c, req)
 		return
 	}
 	hookPayload := newAuthHookPayload(c, req.Email, req.Password)
@@ -243,6 +252,20 @@ func (oc *OAuth2Controller) Token(c *gin.Context) {
 		return
 	}
 
+	if req.GrantType == services.ExchangeGrant {
+		if clientID != services.DesktopID || req.SubjectType != services.AccessType || req.ActorToken != "" || req.Audience != "" || req.TargetUID != "" || req.TargetEmail != "" || clientSecret != "" {
+			oc.respondOAuthError(c, services.ErrOAuthInvalidGrant)
+			return
+		}
+		token, err := services.ExchangeDesktop(req.SubjectToken, req.Resource, req.Scope, req.LeaseID)
+		if err != nil {
+			oc.respondOAuthError(c, err)
+			return
+		}
+		c.Header("Cache-Control", "no-store")
+		respondOK(c, "Desktop access issued", gin.H{"access_token": token.AccessToken, "token_type": "Bearer", "issued_token_type": services.AccessType, "expires_in": int(time.Until(token.ExpiresAt).Seconds()), "scope": strings.Join(parseScopesOrNil(token.Scopes), " ")})
+		return
+	}
 	if req.Resource != "" && req.GrantType != "client_credentials" {
 		oc.respondOAuthError(c, services.ErrOAuthInvalidResource)
 		return
@@ -439,13 +462,20 @@ func (oc *OAuth2Controller) respondTokenPair(c *gin.Context, accessToken *models
 	if accessToken != nil {
 		scope = strings.Join(parseScopesOrNil(accessToken.Scopes), " ")
 	}
-	respondOK(c, "OAuth2 token issued", gin.H{
+	data := gin.H{
 		"access_token":  accessToken.AccessToken,
 		"token_type":    "Bearer",
 		"expires_in":    config.AppConfig.OAuth2.UserAccessTokenTTL(),
 		"refresh_token": refreshToken.RefreshToken,
 		"scope":         scope,
-	})
+	}
+	if accessToken.ClientID == services.DesktopID {
+		c.Header("Cache-Control", "no-store")
+		data["subject"] = *accessToken.UserID
+		data["revoke_handle"] = accessToken.RevokeHandle
+		data["refresh_until"] = refreshToken.ExpiresAt.UTC().Format(time.RFC3339)
+	}
+	respondOK(c, "OAuth2 token issued", data)
 }
 
 func (oc *OAuth2Controller) respondOAuthError(c *gin.Context, err error) {
@@ -542,4 +572,43 @@ func containsString(values []string, target string) bool {
 		}
 	}
 	return false
+}
+
+func (oc *OAuth2Controller) desktopDecision(c *gin.Context, req AuthorizationDecisionRequest) {
+	session, err := oc.oauth2Service.ResolveAccessToken(bearerTokenFromRequest(c))
+	if err != nil || session.IsService || session.User == nil || session.User.DeletedAt != nil || session.Token.ClientID != config.AppConfig.OAuth2.PublicClientID || req.State == "" {
+		oc.respondOAuthError(c, services.ErrOAuthInvalidGrant)
+		return
+	}
+	client, scopes, err := oc.oauth2Service.ValidateAuthorizationRequest(req.ClientID, req.RedirectURI, req.Scope, req.CodeChallenge, req.CodeChallengeMethod)
+	if err != nil {
+		oc.respondOAuthError(c, err)
+		return
+	}
+	code, err := oc.oauth2Service.CreateAuthorizationCode(client.ClientID, session.User.UUID, req.RedirectURI, scopes, req.CodeChallenge, req.CodeChallengeMethod)
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, CodeInternalError, "Authorization failed")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	respondOK(c, "Desktop authorized", gin.H{"code": code.Code, "state": req.State, "redirect_uri": req.RedirectURI})
+}
+
+func (oc *OAuth2Controller) DesktopSession(c *gin.Context) {
+	var req struct {
+		Action string `json:"action"`
+		Lease  string `json:"lease_id"`
+		Handle string `json:"revoke_handle"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		respondError(c, http.StatusBadRequest, CodeInvalidJSONBody, "Invalid session request")
+		return
+	}
+	lease, err := services.DesktopSession(req.Action, bearerTokenFromRequest(c), req.Lease, req.Handle)
+	if err != nil {
+		oc.respondOAuthError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	respondOK(c, "Desktop session updated", gin.H{"lease_id": lease})
 }

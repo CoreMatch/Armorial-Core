@@ -67,7 +67,7 @@ func serviceClientIDAllowed(clientID string) bool {
 	cfg := config.AppConfig.OAuth2
 	return clientIDPattern.MatchString(clientID) &&
 		!strings.EqualFold(clientID, cfg.SuperClientID) &&
-		!strings.EqualFold(clientID, cfg.PublicClientID)
+		!strings.EqualFold(clientID, DesktopID) && !strings.EqualFold(clientID, cfg.PublicClientID)
 }
 
 func serviceCredentialIDAllowed(id string) bool {

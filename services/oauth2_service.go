@@ -72,6 +72,9 @@ func NewOAuth2Service() *OAuth2Service {
 
 func (os *OAuth2Service) EnsureBuiltInClients() error {
 	return database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := ensureDesktop(tx); err != nil {
+			return err
+		}
 		if err := os.upsertBuiltInPublicClient(tx); err != nil {
 			return err
 		}
@@ -326,6 +329,9 @@ func (os *OAuth2Service) ValidateAuthorizationRequest(clientID, redirectURI, sco
 	if codeChallenge == "" || strings.ToUpper(codeChallengeMethod) != "S256" {
 		return nil, nil, ErrOAuthInvalidCodeChallenge
 	}
+	if client.ClientID == DesktopID && (clientID != DesktopID || len(codeChallenge) != 43 || codeChallengeMethod != "S256") {
+		return nil, nil, ErrOAuthInvalidCodeChallenge
+	}
 	if !os.redirectURIAllowed(client, redirectURI) {
 		return nil, nil, ErrOAuthInvalidRedirectURI
 	}
@@ -358,7 +364,7 @@ func (os *OAuth2Service) ExchangeAuthorizationCode(clientID, code, redirectURI, 
 	if err := database.DB.Where("code = ?", code).First(&authCode).Error; err != nil {
 		return nil, nil, ErrOAuthInvalidGrant
 	}
-	if authCode.ClientID != clientID || authCode.RedirectURI != redirectURI {
+	if authCode.Code != code || authCode.ClientID != clientID || authCode.RedirectURI != redirectURI {
 		return nil, nil, ErrOAuthInvalidGrant
 	}
 	if authCode.ConsumedAt != nil || time.Now().After(authCode.ExpiresAt) {
@@ -428,7 +434,13 @@ func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*
 			return err
 		}
 		var err error
+		if previous.RefreshToken != refreshTokenValue {
+			return ErrOAuthInvalidGrant
+		}
 		accessToken, newRefreshToken, err = createUserTokenPair(tx, clientID, previous.UserID, scopes, now)
+		if err == nil {
+			return bindDesktop(tx, accessToken, newRefreshToken, previous.AccessTokenID)
+		}
 		return err
 	})
 	if err != nil {
@@ -524,7 +536,7 @@ func (os *OAuth2Service) resolveAccessToken(accessToken, resource string) (*OAut
 	}
 	now := time.Now()
 	if resource == "" {
-		if token.Resource != nil {
+		if token.Resource != nil || token.ClientID == DesktopID {
 			return nil, ErrOAuthInvalidGrant
 		}
 	} else if token.Resource == nil || *token.Resource != resource || token.SubjectType != "service" {
@@ -644,6 +656,9 @@ func (os *OAuth2Service) issueUserTokens(clientID, userID string, scopes []strin
 	err := database.DB.Transaction(func(tx *gorm.DB) error {
 		var err error
 		accessToken, refreshToken, err = createUserTokenPair(tx, clientID, userID, scopes, time.Now())
+		if err == nil {
+			return bindDesktop(tx, accessToken, refreshToken, 0)
+		}
 		return err
 	})
 	if err != nil {
@@ -691,6 +706,9 @@ func (os *OAuth2Service) supportsGrantType(client *models.OAuth2Client, grantTyp
 }
 
 func (os *OAuth2Service) redirectURIAllowed(client *models.OAuth2Client, redirectURI string) bool {
+	if client.ClientID == DesktopID {
+		return desktopCallback(redirectURI)
+	}
 	values, err := unmarshalStringSlice(client.RedirectURIs)
 	if err != nil {
 		return false
