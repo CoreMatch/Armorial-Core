@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -611,4 +612,30 @@ func (oc *OAuth2Controller) DesktopSession(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	respondOK(c, "Desktop session updated", gin.H{"lease_id": lease})
+}
+
+func (oc *OAuth2Controller) DesktopStatus(c *gin.Context) {
+	var req struct {
+		Family   string `json:"family_id"`
+		UUID     string `json:"uuid"`
+		Resource string `json:"resource"`
+	}
+	if c.ShouldBindJSON(&req) != nil || len(req.Family) != 64 || len(req.UUID) != 32 || req.Resource == "" {
+		respondError(c, http.StatusBadRequest, CodeInvalidRequest, "Invalid family request")
+		return
+	}
+	caller, err := oc.oauth2Service.ResolveAccessToken(bearerTokenFromRequest(c))
+	if err != nil || caller.IsSuper || !caller.IsService || !slices.Contains(caller.Scopes, "ops.token.verify") || config.AppConfig.OAuth2.DesktopVerifiers[caller.Token.ClientID] != req.Resource {
+		respondError(c, http.StatusForbidden, CodeOAuthInsufficientScope, "Dedicated verifier required")
+		return
+	}
+	var count int64
+	err = database.DB.WithContext(c.Request.Context()).Table("oauth2_desktop_families AS f").
+		Joins("JOIN users u ON u.uuid=f.user_id JOIN oauth2_clients c ON c.client_id=?", services.DesktopID).
+		Where("f.id=? AND f.user_id=? AND u.deleted_at IS NULL AND c.is_active=1 AND f.expires_at>?", req.Family, req.UUID, time.Now()).Count(&count).Error
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, CodeInternalError, "Authorization status unavailable")
+		return
+	}
+	respondOK(c, "Authorization checked", gin.H{"active": count == 1})
 }
