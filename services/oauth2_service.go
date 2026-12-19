@@ -592,6 +592,7 @@ func (os *OAuth2Service) resolveAccessToken(accessToken, resource string) (*OAut
 
 var rwServiceScopes = []string{
 	"rw_lobby_read", "rw_binding_decide", "rw_challenge_register", "rw_challenge_consume", "rw_binding_submit",
+	"rw_invitation_manage",
 }
 
 func isRWServiceScope(scope string) bool {
