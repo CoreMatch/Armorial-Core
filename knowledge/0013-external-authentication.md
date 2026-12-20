@@ -34,9 +34,9 @@ through a provider.
 2. Add additive database migrations for provider metadata, external flows,
    external identity links and site-session provenance. Store deadlines as UTC.
    Version flows with their provider flow generation. Use foreign keys to
-   durable account IDs where compatible with the legacy schema. For deleted
-   users, existing links never resolve to an eligible account or move to a
-   new account. Store subject material in a binary column and apply unique
+   durable account IDs where compatible with the legacy schema. A soft-deleted user is ineligible for external login. Hard deletion
+   removes the association through the account foreign key. The external
+   subject can then complete standard registration for a new account. Store subject material in a binary column and apply unique
    constraints on provider plus subject and provider plus Core account. Index
    expired flows for bounded cleanup and provider provenance for revocation.
    Clean up terminal flows and abandoned challenges after expiry.
