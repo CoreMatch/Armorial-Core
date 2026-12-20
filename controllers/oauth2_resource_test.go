@@ -10,16 +10,20 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/lnb/HRPAuth-Backend-Go/config"
 	"github.com/lnb/HRPAuth-Backend-Go/database"
+	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
 
-func TestRWResourceTokenLifecycle(t *testing.T) {
+func TestServiceResourceTokenLifecycle(t *testing.T) {
 	const resource = "https://cascade.example.invalid/rw"
 	const sibling = "https://cascade-b.example.invalid/rw"
+	const external = "https://armorial.example.invalid" + services.ExternalAuthResourcePath
 	r := setupRegisterClientEnv(t)
 	seedSuperClientRow(t)
 	config.AppConfig.Manage.Token = "test-manage"
 	config.AppConfig.OAuth2.AccessTokenTTL = 300
-	config.AppConfig.OAuth2.ServiceTokenResources = map[string]string{"arena-rw": resource}
+	config.AppConfig.OAuth2.ServiceTokenResources = map[string]string{
+		"arena-rw": resource, "provider": external, "external-incident-operator": external,
+	}
 	for _, stmt := range []string{
 		"CREATE TABLE oauth2_service_credentials (client_key INTEGER, credential_id TEXT, secret_digest TEXT, retired_at DATETIME, PRIMARY KEY (client_key, credential_id))",
 		"ALTER TABLE oauth2_access_tokens ADD COLUMN credential_id TEXT",
@@ -120,6 +124,34 @@ func TestRWResourceTokenLifecycle(t *testing.T) {
 	verify(token, token, resource, http.StatusUnauthorized)
 	verify("test-manage", verifierToken, "", http.StatusOK)
 	call("/legacy-ops", "Bearer "+token, nil, http.StatusUnauthorized)
+
+	provider := makeClient("provider", services.ExternalAuthRegisterScope, services.ExternalAuthAssertScope)
+	operator := makeClient("external-incident-operator", services.ExternalAuthRevokeScope)
+	unboundProvider := makeClient("unbound-provider", services.ExternalAuthRegisterScope)
+	mixedScopes := gin.H{"client_id": "mixed", "credential_id": "initial", "scopes": []string{
+		services.ExternalAuthAssertScope, services.ExternalAuthRevokeScope,
+	}}
+	call("/internal/oauth/clients", basicAuthHeader("test-super", "super-secret"), mixedScopes, http.StatusBadRequest)
+	exchange(provider, resource, services.ExternalAuthAssertScope, http.StatusBadRequest)
+	exchange(provider, external, services.ExternalAuthRevokeScope, http.StatusBadRequest)
+	exchange(arena, resource, services.ExternalAuthAssertScope, http.StatusBadRequest)
+	exchange(unboundProvider, "", services.ExternalAuthRegisterScope, http.StatusBadRequest)
+	exchange(operator, "", services.ExternalAuthRevokeScope, http.StatusBadRequest)
+	providerToken := dataField(exchange(provider, external,
+		services.ExternalAuthRegisterScope+" "+services.ExternalAuthAssertScope, http.StatusOK), "access_token")
+	operatorToken := dataField(exchange(operator, external, services.ExternalAuthRevokeScope, http.StatusOK), "access_token")
+	oauth := services.NewOAuth2Service()
+	if _, err := oauth.ResolveResourceAccessToken(providerToken, external); err != nil {
+		t.Fatalf("provider token: %v", err)
+	}
+	if _, err := oauth.ResolveResourceAccessToken(operatorToken, external); err != nil {
+		t.Fatalf("operator token: %v", err)
+	}
+	if _, err := oauth.ResolveResourceAccessToken(providerToken, resource); err == nil {
+		t.Fatal("external provider token accepted by an RW audience")
+	}
+	call("/legacy-ops", "Bearer "+providerToken, nil, http.StatusUnauthorized)
+	call("/legacy-ops", "Bearer "+operatorToken, nil, http.StatusUnauthorized)
 
 	delete(config.AppConfig.OAuth2.ServiceTokenResources, "arena-rw")
 	verify(verifierToken, token, resource, http.StatusUnauthorized)

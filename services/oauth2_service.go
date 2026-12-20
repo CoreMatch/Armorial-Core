@@ -462,12 +462,12 @@ func (os *OAuth2Service) issueClientCredentialsToken(tx *gorm.DB, client *models
 		if client.IsSuper || resource != allowedResource || !validServiceResource(resource) || targetUID != "" || targetEmail != "" {
 			return nil, ErrOAuthInvalidResource
 		}
-		if len(scopes) == 0 || !allRWScopes(scopes) {
+		if !validResourceScopes(resource, scopes) {
 			return nil, ErrOAuthInvalidScope
 		}
 	} else if resource != "" {
 		return nil, ErrOAuthInvalidResource
-	} else if slices.ContainsFunc(scopes, isRWServiceScope) {
+	} else if slices.ContainsFunc(scopes, requiresServiceResource) {
 		return nil, ErrOAuthInvalidScope
 	}
 	if (targetUID != "" || targetEmail != "") && !containsAny(scopes, targetedServiceScopes()) {
@@ -562,7 +562,7 @@ func (os *OAuth2Service) resolveAccessToken(accessToken, resource string) (*OAut
 	if err := json.Unmarshal([]byte(token.Scopes), &scopes); err != nil {
 		return nil, err
 	}
-	if resource != "" && (len(scopes) == 0 || !allRWScopes(scopes)) {
+	if resource != "" && (!validResourceScopes(resource, scopes)) {
 		return nil, ErrOAuthInvalidGrant
 	}
 
@@ -599,7 +599,35 @@ func isRWServiceScope(scope string) bool {
 	return slices.Contains(rwServiceScopes, scope)
 }
 
-func allRWScopes(scopes []string) bool {
+const (
+	ExternalAuthResourcePath  = "/services/external-auth"
+	ExternalAuthRegisterScope = "external_auth.register"
+	ExternalAuthAssertScope   = "external_auth.assert"
+	ExternalAuthRevokeScope   = "ops.external_auth.revoke_sessions"
+)
+
+func isExternalAuthProviderScope(scope string) bool {
+	return scope == ExternalAuthRegisterScope || scope == ExternalAuthAssertScope
+}
+
+func isExternalAuthServiceScope(scope string) bool {
+	return isExternalAuthProviderScope(scope) || scope == ExternalAuthRevokeScope
+}
+
+func requiresServiceResource(scope string) bool {
+	return isRWServiceScope(scope) || isExternalAuthServiceScope(scope)
+}
+
+func validResourceScopes(resource string, scopes []string) bool {
+	if len(scopes) == 0 {
+		return false
+	}
+	if audience, err := url.Parse(resource); err == nil && audience.EscapedPath() == ExternalAuthResourcePath {
+		if len(scopes) == 1 && scopes[0] == ExternalAuthRevokeScope {
+			return true
+		}
+		return !slices.ContainsFunc(scopes, func(scope string) bool { return !isExternalAuthProviderScope(scope) })
+	}
 	return !slices.ContainsFunc(scopes, func(scope string) bool { return !isRWServiceScope(scope) })
 }
 

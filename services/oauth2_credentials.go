@@ -90,10 +90,14 @@ func managedScopes(scopes []string) ([]string, error) {
 	known := serviceSiteScopes()
 	granted := make([]string, 0, len(scopes))
 	for _, scope := range scopes {
-		if (!slices.Contains(known, scope) && !isRWServiceScope(scope)) || slices.Contains(granted, scope) {
+		if (!slices.Contains(known, scope) && !requiresServiceResource(scope)) || slices.Contains(granted, scope) {
 			return nil, ErrOAuthInvalidClientMetadata
 		}
 		granted = append(granted, scope)
+	}
+	if slices.ContainsFunc(granted, isExternalAuthServiceScope) &&
+		!validResourceScopes(ExternalAuthResourcePath, granted) {
+		return nil, ErrOAuthInvalidClientMetadata
 	}
 	return granted, nil
 }
