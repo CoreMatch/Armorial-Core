@@ -1,42 +1,11 @@
 {
   "id": "armorial",
   "name": "Armorial",
-  "version": "1.0.0",
-  "updated": "2026-12-02",
+  "version": "2.0.0",
+  "updated": "2026-12-20",
   "canonicalPath": "hrpauth/Armorial-Core/brand/",
   "canvas": 1000,
-  "grid": 20,
-  "liveArea": 800,
-  "keyline": "square",
-  "stroke": 72,
-  "cornerRadius": 0,
-  "symbol": {
-    "height": 640,
-    "width": 680
-  },
-  "wordmark": {
-    "capHeight": 320,
-    "stroke": 54.86,
-    "tracking": 0.0,
-    "outlined": true
-  },
-  "ratio": {
-    "symbolToCap": 2.0,
-    "gap": 0.5,
-    "stackedGap": 0.4
-  },
-  "clearSpace": {
-    "unit": "capHeight",
-    "value": 1.0,
-    "minPx": 4
-  },
-  "minSize": {
-    "horizontal": 160,
-    "horizontalSmall": 96,
-    "stacked": 64,
-    "symbol": 24,
-    "favicon": 16
-  },
+  "grid": 10,
   "colors": {
     "primary": "#1E2A5A",
     "ink": "#111318",
@@ -48,197 +17,43 @@
     "mono-black",
     "reverse-white"
   ],
+  "symbol": {
+    "source": "source/symbol.svg"
+  },
+  "wordmark": {
+    "source": "source/wordmark.svg",
+    "outlined": true,
+    "height": 400
+  },
+  "minSize": {
+    "symbol": 16,
+    "horizontal": 96,
+    "stacked": 64,
+    "favicon": 16
+  },
+  "owners": {
+    "product": "Armorial maintainers",
+    "design": "Logo design session",
+    "brand": "brand owner",
+    "legal": "pending"
+  },
+  "deprecated": false,
   "files": [
-    {
-      "path": "master/armorial-horizontal-master.svg",
-      "type": "svg",
-      "role": "master",
-      "lockup": "horizontal",
-      "variant": "master",
-      "sha256": "8d9d98a94d5b6b054bfc156ec9aab572c2b7596339101df342e42e77e6c729fa"
-    },
-    {
-      "path": "master/armorial-stacked-master.svg",
-      "type": "svg",
-      "role": "master",
-      "lockup": "stacked",
-      "variant": "master",
-      "sha256": "dbca5b9bdc97d196bd250229ebb73df38efea52dcc187796decbecd6d4dd639b"
-    },
     {
       "path": "master/armorial-symbol-master.svg",
       "type": "svg",
-      "role": "master",
       "lockup": "symbol",
-      "variant": "master",
-      "sha256": "2421c5df1c853b18f47c58a9082a5e52cd4a5464cdd83871a2a0ede090740607"
-    },
-    {
-      "path": "svg/armorial-horizontal-mono-black.svg",
-      "type": "svg",
-      "lockup": "horizontal",
-      "variant": "mono-black",
-      "sha256": "cf021aba87fb1e2811661deff3ba71d7427e629d22f3a3eac583507f65658064"
-    },
-    {
-      "path": "svg/armorial-horizontal-primary-color.svg",
-      "type": "svg",
-      "lockup": "horizontal",
       "variant": "primary-color",
-      "sha256": "8d9d98a94d5b6b054bfc156ec9aab572c2b7596339101df342e42e77e6c729fa"
-    },
-    {
-      "path": "svg/armorial-horizontal-reverse-white.svg",
-      "type": "svg",
-      "lockup": "horizontal",
-      "variant": "reverse-white",
-      "sha256": "4c55d25ae87cce5003d4770a7724c998932bc28deb06753de8256c93f999702e"
-    },
-    {
-      "path": "svg/armorial-stacked-mono-black.svg",
-      "type": "svg",
-      "lockup": "stacked",
-      "variant": "mono-black",
-      "sha256": "c98882297a88cf8b05c89c0c5d2bf276bc5b5ffc7d9d7a2ce8c4ce4637552876"
-    },
-    {
-      "path": "svg/armorial-stacked-primary-color.svg",
-      "type": "svg",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "sha256": "dbca5b9bdc97d196bd250229ebb73df38efea52dcc187796decbecd6d4dd639b"
-    },
-    {
-      "path": "svg/armorial-stacked-reverse-white.svg",
-      "type": "svg",
-      "lockup": "stacked",
-      "variant": "reverse-white",
-      "sha256": "388ee1a000b8c36336eba6241f7be4744a987b11ee165fdd2be12bd8f5284314"
-    },
-    {
-      "path": "svg/armorial-symbol-mono-black.svg",
-      "type": "svg",
-      "lockup": "symbol",
-      "variant": "mono-black",
-      "sha256": "39a2cc803ae7105279b01c09fb3023e98692fd3c617bda5da5beddc53d737d8a"
+      "size": null,
+      "sha256": "d6c0667953754c5b537b57c2d11f282173b38322cf7664111201f3415fe553d2"
     },
     {
       "path": "svg/armorial-symbol-primary-color.svg",
       "type": "svg",
       "lockup": "symbol",
       "variant": "primary-color",
-      "sha256": "2421c5df1c853b18f47c58a9082a5e52cd4a5464cdd83871a2a0ede090740607"
-    },
-    {
-      "path": "svg/armorial-symbol-reverse-white.svg",
-      "type": "svg",
-      "lockup": "symbol",
-      "variant": "reverse-white",
-      "sha256": "4695cc8c16fb19ba0b9dcb41891abcc1641673492e3f0769c5f55a8d55c850fc"
-    },
-    {
-      "path": "png/armorial-horizontal-primary-color-1280.png",
-      "type": "png",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "size": 1280,
-      "sha256": "699d8fa330145c0c2d3407425624ec8bb720ac0d36818400eb193acf573d1c54"
-    },
-    {
-      "path": "png/armorial-horizontal-primary-color-160.png",
-      "type": "png",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "size": 160,
-      "sha256": "6b3599d66ae99ee7aa4a1887dd3a148c28522c3a32dc70e553e30d19d9feee47"
-    },
-    {
-      "path": "png/armorial-horizontal-primary-color-320.png",
-      "type": "png",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "size": 320,
-      "sha256": "f55bd95c602024bbe4a101f5a7f5c551adee3c577f1ffb61680b5db19dfa5f24"
-    },
-    {
-      "path": "png/armorial-horizontal-primary-color-640.png",
-      "type": "png",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "size": 640,
-      "sha256": "3119e9367675582bfdf270352634f66722c59be21f6d400c346bf10079f38164"
-    },
-    {
-      "path": "png/armorial-horizontal-primary-color-96.png",
-      "type": "png",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "size": 96,
-      "sha256": "702976cf7d40b770203f3c60fd6991fc68e6ed3387783ef2a38de5f30ee5796a"
-    },
-    {
-      "path": "png/armorial-stacked-primary-color-192.png",
-      "type": "png",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "size": 192,
-      "sha256": "a58503d63f8f9a5acd076a29955ae55c73655eed7c92e9b1083fdc761862a29b"
-    },
-    {
-      "path": "png/armorial-stacked-primary-color-384.png",
-      "type": "png",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "size": 384,
-      "sha256": "04fe6ca2c07ae4ade565d0377a377449fb3d1e54a6ee911488ba0f7b153d7601"
-    },
-    {
-      "path": "png/armorial-stacked-primary-color-64.png",
-      "type": "png",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "size": 64,
-      "sha256": "a24cb3ba8104ce4b7ca5ec4d3e83a611dd241cb9320b21aff85df8390a062bc7"
-    },
-    {
-      "path": "png/armorial-stacked-primary-color-768.png",
-      "type": "png",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "size": 768,
-      "sha256": "1da47ad0ac9e4811de3de460b9d6282934f103dbea1a34aebf4cabccb2f42ac7"
-    },
-    {
-      "path": "png/armorial-stacked-primary-color-96.png",
-      "type": "png",
-      "lockup": "stacked",
-      "variant": "primary-color",
-      "size": 96,
-      "sha256": "22e92a7c03a688d4fe5533698df502ced9de40feaeb7fdb8b0b5154e21177c99"
-    },
-    {
-      "path": "png/armorial-symbol-mono-black-24.png",
-      "type": "png",
-      "lockup": "symbol",
-      "variant": "mono-black",
-      "size": 24,
-      "sha256": "32cea50d320a0f281ccf0aa40569a71f0d17777ce712766973b07a6a9eedb326"
-    },
-    {
-      "path": "png/armorial-symbol-primary-color-1024.png",
-      "type": "png",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "size": 1024,
-      "sha256": "de6361dbb697dba1428c590ce31972fc3c501f1416f7f9f9e5d0a08bfc5c1b9b"
-    },
-    {
-      "path": "png/armorial-symbol-primary-color-128.png",
-      "type": "png",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "size": 128,
-      "sha256": "c5eb0aab4ee98e07932f96ebd5ea178db23084136305343c29a0a63c58bf9838"
+      "size": null,
+      "sha256": "d6c0667953754c5b537b57c2d11f282173b38322cf7664111201f3415fe553d2"
     },
     {
       "path": "png/armorial-symbol-primary-color-16.png",
@@ -246,7 +61,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 16,
-      "sha256": "b47164a1bbc189cda82b15ed004dcc1376fc10d01a7eecacd45b240cb87734f9"
+      "sha256": "b5e4bbb8f173bdd54f3c5f20e34f5f4cb1f0ccf2a1cd26bae5b35052ae5a73db"
     },
     {
       "path": "png/armorial-symbol-primary-color-24.png",
@@ -254,15 +69,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 24,
-      "sha256": "3781de9324e0d99b448419bff2461993170ae2a59c9345951d7d62c11dc5681d"
-    },
-    {
-      "path": "png/armorial-symbol-primary-color-256.png",
-      "type": "png",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "size": 256,
-      "sha256": "6c66d4d67bb85788e82d49448c68ff4668ea1d0076305a9664739a52db5f09a8"
+      "sha256": "e0669284e65e99f859bfbbbb7b4da9c6659ea46afb5b1de90866cfdb72df9fb7"
     },
     {
       "path": "png/armorial-symbol-primary-color-32.png",
@@ -270,7 +77,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 32,
-      "sha256": "2f7a715327c57536cac4c9c2ffcb47ed76d06e0581d78d7f9f18727804ece574"
+      "sha256": "3ab5a5d43439ec56b5e32aaa4b09ed8c65682c4e9a88b02a3c4fb4bd67012ff4"
     },
     {
       "path": "png/armorial-symbol-primary-color-48.png",
@@ -278,15 +85,7 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 48,
-      "sha256": "caa4da00c611553a02bb8eff25663b5dfd8b6d454e5386745383c4a199177631"
-    },
-    {
-      "path": "png/armorial-symbol-primary-color-512.png",
-      "type": "png",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "size": 512,
-      "sha256": "d95668c3be686bf64c4d40d1928dde902a52e2444efcef8f7388563bc830f8d4"
+      "sha256": "b7d9db026f928fbd7497ddf224232a36452ba7ab1f99ca9a443156bb708de405"
     },
     {
       "path": "png/armorial-symbol-primary-color-64.png",
@@ -294,7 +93,439 @@
       "lockup": "symbol",
       "variant": "primary-color",
       "size": 64,
-      "sha256": "dea3b370b323e8f09a7d4d3c4bfe3e78ab4de826246775066f7d9a4b8c3afe6f"
+      "sha256": "07834d43b7133f15301b124a6641eb088446d73ed02bc9d40a09144018ae526d"
+    },
+    {
+      "path": "png/armorial-symbol-primary-color-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 128,
+      "sha256": "ff07b00cad769310b894da560e231d55bb20c5257650b99b819c355709bd9186"
+    },
+    {
+      "path": "png/armorial-symbol-primary-color-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 256,
+      "sha256": "be272063ba77821b645eb8f6717e384eb75f02273f86f2cca7af483c25b44844"
+    },
+    {
+      "path": "png/armorial-symbol-primary-color-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 512,
+      "sha256": "51969d391e90fb1aa218854a8281f10bed62f915a3b7fe723b012adb452aa099"
+    },
+    {
+      "path": "png/armorial-symbol-primary-color-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": 1024,
+      "sha256": "81c6cb4dfb793c1df2ce1e769a1cfd2f92ad70379a37ab6a2b38a29ed9c20a33"
+    },
+    {
+      "path": "print/armorial-symbol-primary-color.eps",
+      "type": "eps",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "ce4f6cffeb36a593ee88788ebaeaf7aec03f3db4a5868fbdbc718a86fad5652d"
+    },
+    {
+      "path": "print/armorial-symbol-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "symbol",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "8ab826228de120289fad40764bc092066c81f8f1e34716198bf5a4341eccc83b"
+    },
+    {
+      "path": "master/armorial-horizontal-master.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "ddbae599696251f0558196a2b4c4f323b67f5144117eac311e2c70345568e7ca"
+    },
+    {
+      "path": "svg/armorial-horizontal-primary-color.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "ddbae599696251f0558196a2b4c4f323b67f5144117eac311e2c70345568e7ca"
+    },
+    {
+      "path": "png/armorial-horizontal-primary-color-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 96,
+      "sha256": "9963912290be79c761a4de76256e5e735cecd624ec199029c0f5ac716a17ed35"
+    },
+    {
+      "path": "png/armorial-horizontal-primary-color-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 160,
+      "sha256": "d98107bcf6eeb883f963821b688a94f9188c6e47d418f4c00fd2bf040623ae18"
+    },
+    {
+      "path": "png/armorial-horizontal-primary-color-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 320,
+      "sha256": "05255d9e360342a711780f4692c0ded33e46bd725514b7a11ecd8a2b189aefe9"
+    },
+    {
+      "path": "png/armorial-horizontal-primary-color-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 640,
+      "sha256": "862d8fa6210ba70aa50593722ed8877409469e2092e63975f8ff45eafb038adb"
+    },
+    {
+      "path": "png/armorial-horizontal-primary-color-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": 1280,
+      "sha256": "ae5321daae4074f03c05a695b3da1d5dff1e338d86d95fc4bb724c11be49d042"
+    },
+    {
+      "path": "print/armorial-horizontal-primary-color.eps",
+      "type": "eps",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "3c201fdaa631e2f26594944fcf2f70533e69211dd6bb83fdccc05f4b9765256e"
+    },
+    {
+      "path": "print/armorial-horizontal-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "horizontal",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "1dd414a3a9d6de8915fef223acdb0b83c1e76cc7c3adcc955dcdefec78a2f49b"
+    },
+    {
+      "path": "master/armorial-stacked-master.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "f7da0f742edcbeeeed0ab13de248fb692b3dda17b3f9d59aef57a6e45afbda8f"
+    },
+    {
+      "path": "svg/armorial-stacked-primary-color.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "f7da0f742edcbeeeed0ab13de248fb692b3dda17b3f9d59aef57a6e45afbda8f"
+    },
+    {
+      "path": "png/armorial-stacked-primary-color-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 64,
+      "sha256": "0bdb78e5bda7cbeda7cc22fe96706540f839448c9d3c3185c464bf8056c8f75f"
+    },
+    {
+      "path": "png/armorial-stacked-primary-color-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 96,
+      "sha256": "c8a6ed3c19671cbf08f286466fe6b8c74f4cafde4d71a8431cabb5ead8862b3e"
+    },
+    {
+      "path": "png/armorial-stacked-primary-color-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 192,
+      "sha256": "13afa2a5b4df86207fcd156efa95f86a7fcf1bc5ea34360a31289b5ce81d94f0"
+    },
+    {
+      "path": "png/armorial-stacked-primary-color-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 384,
+      "sha256": "52d431b04545135d9c5348a236e63a2b206af6ce9e6ef2b1002db271e678a4aa"
+    },
+    {
+      "path": "png/armorial-stacked-primary-color-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": 768,
+      "sha256": "b9b31c5d0e5ae579170e6112848d93f0f2c297313eb8eea0e05b2ea706fa5b70"
+    },
+    {
+      "path": "print/armorial-stacked-primary-color.eps",
+      "type": "eps",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "42fe184f91289df05f46f2120ababdc9e650b929dc031f96b1f014e0fff050db"
+    },
+    {
+      "path": "print/armorial-stacked-primary-color.pdf",
+      "type": "pdf",
+      "lockup": "stacked",
+      "variant": "primary-color",
+      "size": null,
+      "sha256": "bbddc6b4efe6ae7475e17fd7f19ec7bb572003554d946cd2b1d6fbce8810d047"
+    },
+    {
+      "path": "svg/armorial-symbol-mono-black.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "eb3f5282b289ac80ea1d8b3435fe993ed1a244584de300d7e142badd08c537f9"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 16,
+      "sha256": "fe5230f6dafa52b357c11220c9988bb7aac6deb81d3ad472e0454d095877115d"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-24.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 24,
+      "sha256": "baf2cd825bc1fbb8997d8832521c641f1651e090bb525f1ad1b53807ac889575"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 32,
+      "sha256": "99227f52f944777652504634740987dcdbc3abc8e19ea0dfa3870166ee6c44a9"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 48,
+      "sha256": "03b3ed68bb77b663cf36f20fd0b8ff513d07a71b25ca52f43ddc616ba9c06760"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 64,
+      "sha256": "d6b3ce8524c866948887e7807bbcab7d3def630a0ef70badead5f5649cba90e5"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 128,
+      "sha256": "bbdd0ea6be3a242b6c5708734a332e6934d7f50807a075345840f47ce0c40fae"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 256,
+      "sha256": "7570caef9a4315056049b2d55e6597f846e1694025aa40f5e85689add347900d"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 512,
+      "sha256": "f1977803badcc7363fe1c93a8410d6ab66a99e42c687eabe58e7a43eead25845"
+    },
+    {
+      "path": "png/armorial-symbol-mono-black-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": 1024,
+      "sha256": "0af142929ad3fe4df666090733e11d793da1ded7472a7d6ff31467dab897c175"
+    },
+    {
+      "path": "print/armorial-symbol-mono-black.eps",
+      "type": "eps",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "654c5c03544f61498b8470ca446e59e85935624bf6ce93f37cac5954a101abce"
+    },
+    {
+      "path": "print/armorial-symbol-mono-black.pdf",
+      "type": "pdf",
+      "lockup": "symbol",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "3e8b19315117f475b8bee4b7df477c69d4f8325b4f82159a95ef2dae6a087d7d"
+    },
+    {
+      "path": "svg/armorial-horizontal-mono-black.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "a83001059615090af20d88646596435546522374b671faf7cb8979d87621b2c9"
+    },
+    {
+      "path": "png/armorial-horizontal-mono-black-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": 96,
+      "sha256": "7086eec96c9e107a024edb6f6137152c326c5ea07fe06a456ac7a701f0456974"
+    },
+    {
+      "path": "png/armorial-horizontal-mono-black-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": 160,
+      "sha256": "2fc2c501f1c4601bacf61f6bc6457b3e23529c65047758d1f441d63cae3c1381"
+    },
+    {
+      "path": "png/armorial-horizontal-mono-black-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": 320,
+      "sha256": "ed6ff57e25a9d1e13a28d48d2a39b1c4291d40c3aaae991eaf301a5def08f79e"
+    },
+    {
+      "path": "png/armorial-horizontal-mono-black-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": 640,
+      "sha256": "19d238b80768c8aa51b88a7980e04312376105f45a304e0371925fde306d99ca"
+    },
+    {
+      "path": "png/armorial-horizontal-mono-black-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": 1280,
+      "sha256": "8e9e58f6ae7de6e8aa00a0779fcf68bcc6db8309e810e923eb5ce88a1105eec5"
+    },
+    {
+      "path": "print/armorial-horizontal-mono-black.eps",
+      "type": "eps",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "d24ba5e9bab65c8165d13e525ac6c113df23fbcd07089da5f1fd81887ede659a"
+    },
+    {
+      "path": "print/armorial-horizontal-mono-black.pdf",
+      "type": "pdf",
+      "lockup": "horizontal",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "29cfc86bae8beff6cf8b0ad88d20bd107cff7eee7afb43dee363600e86f0cf8a"
+    },
+    {
+      "path": "svg/armorial-stacked-mono-black.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "1ec9fede480411e886e9b2f0c5756f026e9bd2582c9fca0000d5dbba117bbed8"
+    },
+    {
+      "path": "png/armorial-stacked-mono-black-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": 64,
+      "sha256": "a2d96577de0f13bf89e82beab7c49d3dc3428f28910905d114aa3d789c80175c"
+    },
+    {
+      "path": "png/armorial-stacked-mono-black-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": 96,
+      "sha256": "5e776a8c6a9d676f35478085f49fc75868dde5eaa575f03c061304ec7ea926e4"
+    },
+    {
+      "path": "png/armorial-stacked-mono-black-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": 192,
+      "sha256": "dc562c8fe6c0c2d88a5b9545bc1244b18ac066f7517ba25d9f069118de5307ff"
+    },
+    {
+      "path": "png/armorial-stacked-mono-black-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": 384,
+      "sha256": "243eff87f583ecf8900da1ee831269916e78c0f5663cb3e99b880e415936dfc1"
+    },
+    {
+      "path": "png/armorial-stacked-mono-black-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": 768,
+      "sha256": "c23181ca527802d7530679aeb8e41291f5751a23972fd48effe894d04ff58ee9"
+    },
+    {
+      "path": "print/armorial-stacked-mono-black.eps",
+      "type": "eps",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "d43c5dc4ac007ee03faea00cc91ca204e4f42689a6c4b8691bc7b81d527fb522"
+    },
+    {
+      "path": "print/armorial-stacked-mono-black.pdf",
+      "type": "pdf",
+      "lockup": "stacked",
+      "variant": "mono-black",
+      "size": null,
+      "sha256": "ca8f068cc2ada06864fdd60822d428e462baf93b3ba78801cf9afd4c4e31dd97"
+    },
+    {
+      "path": "svg/armorial-symbol-reverse-white.svg",
+      "type": "svg",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "184ba64de254d9148187faf74efc248f8520ce7c3f5defee4e20acc1f616729d"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-16.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 16,
+      "sha256": "09aefef55453eeba64c20ae3c1a842028fd4e7c0ef2590d5feddd9e202d1c545"
     },
     {
       "path": "png/armorial-symbol-reverse-white-24.png",
@@ -302,124 +533,239 @@
       "lockup": "symbol",
       "variant": "reverse-white",
       "size": 24,
-      "sha256": "eb215f959920c6b3ba1fac7bcebee380a800e4b4f7b39461c5bf6b8f8d880d98"
+      "sha256": "832df3e9edae13f880b0ff8aa147b848a8c0c29ba3e36efbd8d7c7789c205293"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-32.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 32,
+      "sha256": "b835eefd971c97eba94e3f13babb111c9b4d78b30c27131fcf9d7ba35d64aa0a"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-48.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 48,
+      "sha256": "ae44e2b6cae61cd905c33d799cbe42623a9781d18b98997a15e0eeb68a02a1db"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-64.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 64,
+      "sha256": "a8d55ca859b46e930201f43f8c787c727a07b89e2cd877424d946044f2ee6994"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-128.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 128,
+      "sha256": "8f622e444c325d10d30624026f2b0a728bb9511790f976c5c424717bedd299da"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-256.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 256,
+      "sha256": "a52f929c67b25f2354bad3a96f6ef26cb202e82d8875d92f8aac7b177c598516"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-512.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 512,
+      "sha256": "77c5f512f25b4960db0dfba6d1450aee0a6e5a1243e0e624cd14190e24530240"
+    },
+    {
+      "path": "png/armorial-symbol-reverse-white-1024.png",
+      "type": "png",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": 1024,
+      "sha256": "865e282cd7113109f599750be6c7f3a35f2003c7bd534c214fc9155d2430bfc6"
+    },
+    {
+      "path": "print/armorial-symbol-reverse-white.eps",
+      "type": "eps",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "b592616ad984519f69c22008fb2136bfe9cc182ecbbd8f5d4eab8b502106188c"
+    },
+    {
+      "path": "print/armorial-symbol-reverse-white.pdf",
+      "type": "pdf",
+      "lockup": "symbol",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "6b61bb3bfe9998a3bab521ef60603031471ad380e744aaf62a1f015069d86597"
+    },
+    {
+      "path": "svg/armorial-horizontal-reverse-white.svg",
+      "type": "svg",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "7e4770bbe61f53bcb140603ba6284bb74781fc9c5d92031fc873ef574b43322d"
+    },
+    {
+      "path": "png/armorial-horizontal-reverse-white-96.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": 96,
+      "sha256": "0c5818296d7e77e6033ba0893181a5a14b1450b24b5bf903ed563d2dc3488ef7"
+    },
+    {
+      "path": "png/armorial-horizontal-reverse-white-160.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": 160,
+      "sha256": "feb3bf93cc74129c506994fba7d744a9bfd7ccac15c2c0857ab0663bede52b20"
+    },
+    {
+      "path": "png/armorial-horizontal-reverse-white-320.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": 320,
+      "sha256": "e840a1d6842e21ab384c26689a8c6063083f03cb26df5363351158a4028ea26b"
+    },
+    {
+      "path": "png/armorial-horizontal-reverse-white-640.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": 640,
+      "sha256": "1d6c103a95f7d76706beac53aa851151832753c425542eaca5a3dddbd3eaf073"
+    },
+    {
+      "path": "png/armorial-horizontal-reverse-white-1280.png",
+      "type": "png",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": 1280,
+      "sha256": "4cb3aff0883fb7a8ccd0ff07deb855c7f1a5116ed7b7a7f8373b31b5a93ef678"
+    },
+    {
+      "path": "print/armorial-horizontal-reverse-white.eps",
+      "type": "eps",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "4a3974992c39847b4a63e7cf45dfc87f355ec086f059450768a2435814bc3b8e"
+    },
+    {
+      "path": "print/armorial-horizontal-reverse-white.pdf",
+      "type": "pdf",
+      "lockup": "horizontal",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "9601331768794366cef05720d4f367172bfdf3f3e342c593b1c1015a5b103350"
+    },
+    {
+      "path": "svg/armorial-stacked-reverse-white.svg",
+      "type": "svg",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "c21c4178144c9b2380d43d70b1ad6d5f2b36d4bfac09623b56fc318756f0527d"
+    },
+    {
+      "path": "png/armorial-stacked-reverse-white-64.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": 64,
+      "sha256": "d028efa4bcaa8b30a20549bd5c34f0dba50bde8a0d03c43bf8b4d4fbe27f8b40"
+    },
+    {
+      "path": "png/armorial-stacked-reverse-white-96.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": 96,
+      "sha256": "d765460bdd70b8f87aa80e7edeb6cc06f12f77d76654d95ec3da1d080a15874d"
+    },
+    {
+      "path": "png/armorial-stacked-reverse-white-192.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": 192,
+      "sha256": "4a2b3d2e6468bff0e9d790f8638e0ab44a4d8b2cf96075ca738d8e92180a6051"
+    },
+    {
+      "path": "png/armorial-stacked-reverse-white-384.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": 384,
+      "sha256": "cc9c382e5849958e499c277edd6d03d2eac88a936584ef240034e5433b135bb5"
+    },
+    {
+      "path": "png/armorial-stacked-reverse-white-768.png",
+      "type": "png",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": 768,
+      "sha256": "ec387bdb4d811ff3dc6cf0514a5f99ee5054228977013d5986b70c022fb0ac1a"
+    },
+    {
+      "path": "print/armorial-stacked-reverse-white.eps",
+      "type": "eps",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "8b38271aa8b93b80f4a8cb0b3b85cb3c2beb592d7e194ff1fd646dcfa5548550"
+    },
+    {
+      "path": "print/armorial-stacked-reverse-white.pdf",
+      "type": "pdf",
+      "lockup": "stacked",
+      "variant": "reverse-white",
+      "size": null,
+      "sha256": "15f49456e0cd02e26adcdce1ae7ab93aee21c881eaebf556d60813b22f8a3cd6"
     },
     {
       "path": "favicon/armorial-appicon-180.png",
       "type": "png",
-      "role": "favicon",
-      "sha256": "b36f5c26efcafe26ab072460760a10766939f1f9b1c1a6a6cd97e1fa958c2093"
+      "lockup": "icon",
+      "variant": "primary-color",
+      "size": 180,
+      "sha256": "915d1a2160297078debbba08e19bbfc8381e8d04356cabbeb2ff531bfa036918"
     },
     {
       "path": "favicon/armorial-maskable-192.png",
       "type": "png",
-      "role": "favicon",
-      "sha256": "c5c2f9c2a19605fadff02af0061c823111212dde323581f7a282bcbbee4f6faf"
+      "lockup": "icon",
+      "variant": "primary-color",
+      "size": 192,
+      "sha256": "5856db89fec51381ce1c56f05a60d84afa7882f96f098346de31184fbb38228d"
     },
     {
       "path": "favicon/armorial-maskable-512.png",
       "type": "png",
-      "role": "favicon",
-      "sha256": "1b22d872e84dc4ec795a28c580f6bbbe3c3e3c252dc680ebc0aa090c51bbcfd7"
+      "lockup": "icon",
+      "variant": "primary-color",
+      "size": 512,
+      "sha256": "1a15047d1aab449651b942ef71e2e08857039f86f8700a74b01c1e69524d4c2f"
     },
     {
       "path": "favicon/favicon.ico",
       "type": "ico",
-      "role": "favicon",
-      "sha256": "46a4553fd6ae9248596511a44419b052dd936a5d6afa8bd86876119722a0119d"
-    },
-    {
-      "path": "print/armorial-horizontal-mono-black.eps",
-      "type": "eps",
-      "role": "print",
-      "lockup": "horizontal",
-      "variant": "mono-black",
-      "sha256": "095e320138b88c6243947e70ee960e2832cc9ae978d0b86a71effef7677daa54"
-    },
-    {
-      "path": "print/armorial-horizontal-mono-black.pdf",
-      "type": "pdf",
-      "role": "print",
-      "lockup": "horizontal",
-      "variant": "mono-black",
-      "sha256": "f13d39b99f00353873883b09292ac319e8fc7aed105e3b8b7d924d5a02844146"
-    },
-    {
-      "path": "print/armorial-horizontal-primary-color.eps",
-      "type": "eps",
-      "role": "print",
-      "lockup": "horizontal",
+      "lockup": "icon",
       "variant": "primary-color",
-      "sha256": "89b6d648009e2c237b1d6373f809e57d9edf546017f2e7b07184fe9b56e021dd"
-    },
-    {
-      "path": "print/armorial-horizontal-primary-color.pdf",
-      "type": "pdf",
-      "role": "print",
-      "lockup": "horizontal",
-      "variant": "primary-color",
-      "sha256": "0f7fe1cc4f4409ec4e95a4f5f0864d5f17ff9f8d98b6c4e894cb45b69ae524d2"
-    },
-    {
-      "path": "print/armorial-symbol-mono-black.eps",
-      "type": "eps",
-      "role": "print",
-      "lockup": "symbol",
-      "variant": "mono-black",
-      "sha256": "cec406493a28b853d394cadbf0b4ec8cca088146f714c588ed1d0bdfb2c9f757"
-    },
-    {
-      "path": "print/armorial-symbol-mono-black.pdf",
-      "type": "pdf",
-      "role": "print",
-      "lockup": "symbol",
-      "variant": "mono-black",
-      "sha256": "c137037bc5cf5a15a33cdbaae25abe7cf2579f834e62ef8d9030323f0424cc1a"
-    },
-    {
-      "path": "print/armorial-symbol-primary-color.eps",
-      "type": "eps",
-      "role": "print",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "sha256": "fc09ac6d66aeb61da5d3309c13a781fe4701d20658a727353c12e510da7d9b76"
-    },
-    {
-      "path": "print/armorial-symbol-primary-color.pdf",
-      "type": "pdf",
-      "role": "print",
-      "lockup": "symbol",
-      "variant": "primary-color",
-      "sha256": "1aa411d39bd9d7598b3be359ccb97e0ba07fa1b75de0ecbbe28b7d3d3781677a"
-    }
-  ],
-  "deprecated": false,
-  "owners": {
-    "product": "Armorial maintainers",
-    "design": "Logo design session",
-    "brand": "brand owner",
-    "legal": "pending"
-  },
-  "approvals": [
-    {
-      "date": "2026-12-02",
-      "role": "design",
-      "result": "proposed"
-    },
-    {
-      "date": "2026-12-02",
-      "role": "brand",
-      "result": "approved"
-    },
-    {
-      "date": "2026-12-02",
-      "role": "product",
-      "result": "pending"
-    },
-    {
-      "date": "2026-12-02",
-      "role": "legal",
-      "result": "pending"
+      "size": null,
+      "sha256": "29304615a830c9306dd75cc6c59e0b05eabffdd47fae234fc31ccfd0ca5a81b0"
     }
   ]
 }

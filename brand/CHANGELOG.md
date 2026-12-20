@@ -1,3 +1,7 @@
+# Armorial 2.0.0 — 2026-12-20
+
+Approved geometric symbol, outlined lockups, application icons and vector print exports.
+
 # Changelog
 
 所有 Armorial 品牌资产的版本变更记录。版本号与 `armorial-manifest.json` 的 `version` 保持一致，格式为 MAJOR.MINOR.PATCH。

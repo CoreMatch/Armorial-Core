@@ -1,0 +1,41 @@
+{
+  "id": "armorial",
+  "name": "Armorial",
+  "version": "2.0.0",
+  "updated": "2026-12-20",
+  "canonicalPath": "hrpauth/Armorial-Core/brand/",
+  "canvas": 1000,
+  "grid": 10,
+  "colors": {
+    "primary": "#1E2A5A",
+    "ink": "#111318",
+    "paper": "#F7F4EC",
+    "accent": null
+  },
+  "variants": [
+    "primary-color",
+    "mono-black",
+    "reverse-white"
+  ],
+  "symbol": {
+    "source": "source/symbol.svg"
+  },
+  "wordmark": {
+    "source": "source/wordmark.svg",
+    "outlined": true,
+    "height": 400
+  },
+  "minSize": {
+    "symbol": 16,
+    "horizontal": 96,
+    "stacked": 64,
+    "favicon": 16
+  },
+  "owners": {
+    "product": "Armorial maintainers",
+    "design": "Logo design session",
+    "brand": "brand owner",
+    "legal": "pending"
+  },
+  "deprecated": false
+}
