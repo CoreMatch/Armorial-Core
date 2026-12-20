@@ -182,7 +182,7 @@ func TestExternalAuthResumeAndRegister(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.AutoMigrate(&models.User{}, &ExternalAuthProvider{}, &ExternalAuthProviderMetadata{}, &externalAuthFlow{}, &externalAuthLink{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &ExternalAuthProvider{}, &ExternalAuthProviderMetadata{}, &externalAuthFlow{}, &externalAuthLink{}, &externalAuthLinkRemoval{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, stmt := range []string{
@@ -262,4 +262,18 @@ func TestExternalAuthResumeAndRegister(t *testing.T) {
 	if _, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, receipt); !errors.Is(err, ErrExternalIdentityConflict) {
 		t.Fatalf("soft-deleted login was not rejected: %v", err)
 	}
+	removed, err := flows.RemoveLink(ctx, provider.ID, created.User.UUID, "operator", "fixture-request")
+	if !removed || err != nil {
+		t.Fatalf("unlink: removed=%t, err=%v", removed, err)
+	}
+	removed, err = flows.RemoveLink(ctx, provider.ID, created.User.UUID, "operator", "retry")
+	if removed || err != nil {
+		t.Fatalf("unlink replay: removed=%t, err=%v", removed, err)
+	}
+	var audit externalAuthLinkRemoval
+	if err := db.First(&audit).Error; err != nil || audit.ProviderID != provider.ID ||
+		audit.UserID != created.User.UUID || audit.OperatorID != "operator" || audit.RequestID != "fixture-request" {
+		t.Fatalf("unlink audit: %+v, err=%v", audit, err)
+	}
+
 }

@@ -427,3 +427,22 @@ func ExternalAuthRevokeSessions(c *gin.Context) {
 	externalAudit(c, c.Param("id"), client, "incident_sessions_revoked")
 	respondOK(c, "External authentication sessions revoked", gin.H{"generation": generation})
 }
+
+func ExternalAuthRemoveLink(c *gin.Context) {
+	client, ok := externalServiceCaller(c, services.ExternalAuthManageScope)
+	if !ok {
+		return
+	}
+	var request struct{}
+	if !externalJSON(c, &request) {
+		return
+	}
+	providerID, userID := c.Param("id"), c.Param("uuid")
+	removed, err := externalFlows(c).RemoveLink(c.Request.Context(), providerID, userID, client, requestIDFrom(c))
+	if err != nil {
+		respondExternalError(c, err)
+		return
+	}
+	externalAudit(c, providerID, client, "link_removal_finished")
+	respondOK(c, "External account link removal complete", gin.H{"removed": removed})
+}

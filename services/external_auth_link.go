@@ -2,8 +2,11 @@ package services
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/lnb/HRPAuth-Backend-Go/config"
@@ -122,4 +125,49 @@ func minTime(a, b time.Time) time.Time {
 		return a
 	}
 	return b
+}
+
+var (
+	externalCoreUUID       = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	externalAuditRequestID = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,64}$`)
+)
+
+type externalAuthLinkRemoval struct {
+	ID         uint64 `gorm:"primaryKey"`
+	ProviderID string
+	UserID     string
+	OperatorID string
+	RequestID  string
+	CreatedAt  time.Time
+}
+
+func (externalAuthLinkRemoval) TableName() string { return "external_auth_link_removals" }
+
+func (s ExternalAuthFlows) RemoveLink(ctx context.Context, providerID, userID, operatorID, requestID string) (bool, error) {
+	if !externalProviderID.MatchString(providerID) || !externalCoreUUID.MatchString(userID) {
+		return false, ErrExternalFlowInvalid
+	}
+	if !externalAuditRequestID.MatchString(requestID) {
+		digest := sha256.Sum256([]byte(requestID))
+		requestID = hex.EncodeToString(digest[:])
+	}
+	var removed bool
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if _, err := lockExternalProvider(tx, providerID); err != nil {
+			if errors.Is(err, ErrExternalProviderUnavailable) {
+				return ErrExternalProviderForbidden
+			}
+			return err
+		}
+		result := tx.Where("provider_id = ? AND user_id = ?", providerID, userID).Delete(&externalAuthLink{})
+		if result.Error != nil || result.RowsAffected == 0 {
+			return result.Error
+		}
+		removed = true
+		return tx.Create(&externalAuthLinkRemoval{
+			ProviderID: providerID, UserID: userID, OperatorID: operatorID,
+			RequestID: requestID, CreatedAt: time.Now().UTC(),
+		}).Error
+	})
+	return removed && err == nil, err
 }

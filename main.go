@@ -204,6 +204,7 @@ func main() {
 		api.GET("/internal/oauth/external-auth/providers", controllers.ExternalAuthListGrants)
 		api.PUT("/internal/oauth/external-auth/providers/:id", controllers.ExternalAuthPutGrant)
 		api.POST("/internal/oauth/external-auth/providers/:id/disable", controllers.ExternalAuthDisable)
+		api.DELETE("/internal/oauth/external-auth/providers/:id/links/:uuid", controllers.ExternalAuthRemoveLink)
 		api.POST("/oauth/authorize/decision", oauth2Ctrl.AuthorizeDecision)
 		api.POST("/oauth/token", oauth2Ctrl.Token)
 		api.POST("/oauth/desktop/session", oauth2Ctrl.DesktopSession)
