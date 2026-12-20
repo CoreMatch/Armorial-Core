@@ -1,6 +1,6 @@
 # ADR-0013: External microservices as a primary credential
 
-**Status**: proposed implementation. Product scope confirmed 2026-12-20.
+**Status**: accepted and implemented. Product scope confirmed 2026-12-20.
 
 ## Context
 
@@ -109,9 +109,9 @@ though Core already has a presence registry. Without the separate lease,
 an unauthenticated heartbeat could extend provider availability.
 
 Core and WebUI release together for first-party entry points. Existing
-services need no new registration. Reference-service setup and production
-acceptance occur during implementation. The published proposal does not
-declare runtime support.
+services need no new registration. The production verification and
+remaining first-release limits are recorded in the external authentication
+contract.
 
 ## Evidence
 

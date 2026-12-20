@@ -47,7 +47,7 @@ Each entry is one page in ADR style:
 | [0010](0010-data-models.md) | Data Models (Core + Yggdrasil-API) | accepted |
 | [0011](0011-bs2ha-migration-contract.md) | BS2HA Migration Contract (BlessingSkin → Armorial) | accepted |
 | [0012](0012-sdk-package-contract.md) | SDK Package Contract (Static Compile-Time Aggregation) | accepted |
-| [0013](0013-external-authentication.md) | External Microservices as a Primary Credential | proposed |
+| [0013](0013-external-authentication.md) | External Microservices as a Primary Credential | accepted |
 
 Entries 0008–0012 were migrated back from MC-Contract on 2026-11-07
 (source: HA-Contract@bab2a05); each file carries a provenance line.
