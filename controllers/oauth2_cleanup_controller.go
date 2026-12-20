@@ -1,9 +1,11 @@
 package controllers
 
 import (
+	"context"
 	"log"
 	"time"
 
+	"github.com/lnb/HRPAuth-Backend-Go/database"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
 
@@ -46,5 +48,13 @@ func (occ *OAuth2CleanupController) runOnce() {
 		log.Printf("[OAuth2Cleanup] failed to clean authorization codes: %v", err)
 	} else if deleted > 0 {
 		log.Printf("[OAuth2Cleanup] removed %d expired authorization codes", deleted)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	flows := services.ExternalAuthFlows{DB: database.DB}
+	if deleted, err := flows.CleanupExpiredExternalFlows(ctx); err != nil {
+		log.Printf("[OAuth2Cleanup] external flow cleanup ended after removing %d rows: %v", deleted, err)
+	} else if deleted > 0 {
+		log.Printf("[OAuth2Cleanup] removed %d expired external flows", deleted)
 	}
 }

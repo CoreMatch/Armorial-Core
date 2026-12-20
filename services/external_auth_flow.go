@@ -304,3 +304,27 @@ func validExternalAssertion(assertion ExternalAuthAssertion) bool {
 		return false
 	}
 }
+
+// CleanupExpiredExternalFlows bounds each write transaction and stops when the
+// caller's deadline expires, leaving the remaining rows for the next sweep.
+func (s ExternalAuthFlows) CleanupExpiredExternalFlows(ctx context.Context) (int64, error) {
+	const batchSize = 500
+	cutoff := time.Now().UTC()
+	var total int64
+	for {
+		var ids []string
+		query := s.DB.WithContext(ctx)
+		if err := query.Model(&externalAuthFlow{}).Where("expires_at <= ?", cutoff).
+			Order("expires_at").Limit(batchSize).Pluck("id", &ids).Error; err != nil {
+			return total, err
+		}
+		if len(ids) == 0 {
+			return total, nil
+		}
+		result := query.Where("id IN ? AND expires_at <= ?", ids, cutoff).Delete(&externalAuthFlow{})
+		if result.Error != nil {
+			return total, result.Error
+		}
+		total += result.RowsAffected
+	}
+}

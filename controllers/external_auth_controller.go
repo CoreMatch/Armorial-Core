@@ -149,7 +149,14 @@ func ExternalAuthRegisterProvider(c *gin.Context) {
 
 func ExternalAuthAssert(c *gin.Context) {
 	client, ok := externalServiceCaller(c, services.ExternalAuthAssertScope)
-	if !ok || !externalAuthLimit(c, "assertion", client, 120) {
+	if !ok {
+		return
+	}
+	limit := config.AppConfig.Security.ExternalAuthAssertionLimits[client]
+	if limit <= 0 {
+		limit = 120
+	}
+	if !externalAuthLimit(c, "assertion", client, int64(limit)) {
 		return
 	}
 	var request services.ExternalAuthAssertion

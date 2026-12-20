@@ -130,11 +130,12 @@ type ManageConfig struct {
 
 // SecurityConfig is the Armorial-specific security settings (registration/login UX).
 type SecurityConfig struct {
-	PasswordCost         int
-	RateLimitMaxAttempts int
-	RateLimitWindowSec   int
-	EnableCaptcha        bool
-	CaptchaTTL           int
+	ExternalAuthAssertionLimits map[string]int
+	PasswordCost                int
+	RateLimitMaxAttempts        int
+	RateLimitWindowSec          int
+	EnableCaptcha               bool
+	CaptchaTTL                  int
 }
 
 type WebAuthnConfig struct {
@@ -476,12 +477,21 @@ func parseSecurityConfig(config map[string]interface{}) SecurityConfig {
 	if captchaTTL == 0 {
 		captchaTTL = 300
 	}
+	assertionLimits := make(map[string]int)
+	rawLimits := getMap(security, "external_auth_assertions_per_minute")
+	for clientID := range rawLimits {
+		if limit := getInt(rawLimits, clientID); limit > 0 {
+			assertionLimits[clientID] = limit
+		}
+	}
+
 	return SecurityConfig{
-		PasswordCost:         getInt(security, "password_cost"),
-		RateLimitMaxAttempts: maxAttempts,
-		RateLimitWindowSec:   windowSec,
-		EnableCaptcha:        getBool(security, "enable_captcha"),
-		CaptchaTTL:           captchaTTL,
+		ExternalAuthAssertionLimits: assertionLimits,
+		PasswordCost:                getInt(security, "password_cost"),
+		RateLimitMaxAttempts:        maxAttempts,
+		RateLimitWindowSec:          windowSec,
+		EnableCaptcha:               getBool(security, "enable_captcha"),
+		CaptchaTTL:                  captchaTTL,
 	}
 }
 
