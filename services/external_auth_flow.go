@@ -120,9 +120,11 @@ func (s ExternalAuthFlows) Start(ctx context.Context, providerID, entrypoint str
 				return ErrExternalProviderUnavailable
 			}
 		}
+		if !validExternalAuthorizationURL(provider.AuthorizationURL) {
+			return ErrExternalProviderUnavailable
+		}
 		target, err := url.Parse(provider.AuthorizationURL)
-		if err != nil || target.Scheme != "https" || target.Hostname() == "" ||
-			target.User != nil || target.RawQuery != "" || target.ForceQuery || target.Fragment != "" {
+		if err != nil {
 			return ErrExternalProviderUnavailable
 		}
 		target.RawQuery = url.Values{"flow_id": {flowID}, "challenge": {challenge}}.Encode()

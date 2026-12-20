@@ -603,6 +603,7 @@ const (
 	ExternalAuthResourcePath  = "/services/external-auth"
 	ExternalAuthRegisterScope = "external_auth.register"
 	ExternalAuthAssertScope   = "external_auth.assert"
+	ExternalAuthManageScope   = "ops.external_auth.manage_providers"
 	ExternalAuthRevokeScope   = "ops.external_auth.revoke_sessions"
 )
 
@@ -611,7 +612,11 @@ func isExternalAuthProviderScope(scope string) bool {
 }
 
 func isExternalAuthServiceScope(scope string) bool {
-	return isExternalAuthProviderScope(scope) || scope == ExternalAuthRevokeScope
+	return isExternalAuthProviderScope(scope) || isExternalAuthOperatorScope(scope)
+}
+
+func isExternalAuthOperatorScope(scope string) bool {
+	return scope == ExternalAuthManageScope || scope == ExternalAuthRevokeScope
 }
 
 func requiresServiceResource(scope string) bool {
@@ -623,7 +628,7 @@ func validResourceScopes(resource string, scopes []string) bool {
 		return false
 	}
 	if audience, err := url.Parse(resource); err == nil && audience.EscapedPath() == ExternalAuthResourcePath {
-		if len(scopes) == 1 && scopes[0] == ExternalAuthRevokeScope {
+		if len(scopes) == 1 && isExternalAuthOperatorScope(scopes[0]) {
 			return true
 		}
 		return !slices.ContainsFunc(scopes, func(scope string) bool { return !isExternalAuthProviderScope(scope) })
