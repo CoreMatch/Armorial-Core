@@ -214,7 +214,7 @@ func (oc *OAuth2Controller) ExternalAuthRegister(c *gin.Context) {
 		return
 	}
 	result, err := externalFlows(c).RegisterLocal(c.Request.Context(), c.Param("id"), request.BrowserProof,
-		request.Email, request.Username, hash, c.RemoteIP())
+		request.Email, request.Username, hash, externalClientIP(c))
 	if err != nil {
 		externalRecordProofFailure(c, c.Param("id"), err)
 		respondExternalError(c, err)

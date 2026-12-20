@@ -4,8 +4,10 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -52,9 +54,29 @@ func respondExternalRateLimit(c *gin.Context, key string) {
 }
 
 func externalStartLimit(c *gin.Context, providerID string) bool {
-	ip := c.RemoteIP()
+	ip := externalClientIP(c)
 	return externalAuthLimit(c, "start_ip", ip, 30) &&
 		externalAuthLimit(c, "start_provider_ip", providerID+"|"+ip, 10)
+}
+
+// Apache connects to Core over loopback and appends its peer to X-Forwarded-For.
+// Discard the caller-controlled prefix and ignore the header on direct traffic.
+func externalClientIP(c *gin.Context) string {
+	peer := c.RemoteIP()
+	remote := net.ParseIP(peer)
+	if remote == nil || !remote.IsLoopback() {
+		return peer
+	}
+	forwarded := c.Request.Header.Values("X-Forwarded-For")
+	if len(forwarded) == 0 {
+		return peer
+	}
+	last := forwarded[len(forwarded)-1]
+	part := strings.TrimSpace(last[strings.LastIndexByte(last, ',')+1:])
+	if ip := net.ParseIP(part); ip != nil {
+		return ip.String()
+	}
+	return peer
 }
 
 func externalFailuresAvailable(c *gin.Context, flowID string) bool {
