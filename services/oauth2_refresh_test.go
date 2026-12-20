@@ -165,6 +165,17 @@ func TestExternalSessionRevocationSurvivesRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	otherProvider := ExternalAuthProvider{ID: "sibling", ClientID: "sibling", FlowGeneration: 1, SessionGeneration: 1}
+	if err := database.DB.Create(&otherProvider).Error; err != nil {
+		t.Fatal(err)
+	}
+	otherAccess, otherRefresh := seedLegacyTokenPair(t, time.Now())
+	otherSessionID := "sibling-session"
+	otherWhen := otherAccess.CreatedAt
+	if err := setSiteSessionOrigin(database.DB, otherAccess, &otherSessionID, &otherWhen, &otherProvider.ID, &otherProvider.SessionGeneration); err != nil {
+		t.Fatal(err)
+	}
+
 	flows := ExternalAuthFlows{DB: database.DB}
 	for range 2 {
 		generation, err := flows.RevokeSessions(context.Background(), provider.ID, "incident-1", "fixture-operator")
@@ -183,5 +194,11 @@ func TestExternalSessionRevocationSurvivesRefresh(t *testing.T) {
 	}
 	if _, _, err := oauth.RefreshUserToken("test-client", localRefresh.RefreshToken); err != nil {
 		t.Fatalf("local refresh was affected: %v", err)
+	}
+	if _, err := oauth.ResolveAccessToken(otherAccess.AccessToken); err != nil {
+		t.Fatalf("another provider's access was affected: %v", err)
+	}
+	if _, _, err := oauth.RefreshUserToken("test-client", otherRefresh.RefreshToken); err != nil {
+		t.Fatalf("another provider's refresh was affected: %v", err)
 	}
 }
