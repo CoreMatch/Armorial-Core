@@ -52,18 +52,22 @@ type ExternalAuthProviderMetadata struct {
 func (ExternalAuthProviderMetadata) TableName() string { return "external_auth_provider_metadata" }
 
 type externalAuthFlow struct {
-	ID                 string `gorm:"primaryKey"`
-	ProviderID         string
-	FlowGeneration     uint64
-	Entrypoint         string
-	State              string
-	ChallengeDigest    []byte
-	BrowserProofDigest []byte
-	AssertionResult    *string
-	ReceiptDigest      []byte
-	Subject            []byte
-	CompletionDigest   []byte
-	ExpiresAt          time.Time
+	ID                        string `gorm:"primaryKey"`
+	ProviderID                string
+	FlowGeneration            uint64
+	Entrypoint                string
+	State                     string
+	ChallengeDigest           []byte
+	BrowserProofDigest        []byte
+	AssertionResult           *string
+	ReceiptDigest             []byte
+	Subject                   []byte
+	CompletionDigest          []byte
+	LinkConfirmationDigest    []byte
+	LinkSessionID             *string
+	LinkUserID                *string
+	LinkConfirmationExpiresAt *time.Time
+	ExpiresAt                 time.Time
 }
 
 func (externalAuthFlow) TableName() string { return "external_auth_flows" }
