@@ -38,7 +38,7 @@ func checkExternalTicket(c *gin.Context, ticket *LoginTicketPayload, factor stri
 		respondError(c, http.StatusUnauthorized, CodeInvalidLoginTicket, "Invalid or expired login ticket")
 		return false
 	}
-	return true
+	return externalAuthLimit(c, "factor", ticket.ExternalFlowID, 10)
 }
 
 func completeTicketLogin(c *gin.Context, ticket *LoginTicketPayload, message string) {

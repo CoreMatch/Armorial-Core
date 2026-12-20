@@ -362,36 +362,10 @@ func (ac *AuthController) Register(c *gin.Context) {
 		return
 	}
 
-	// Username / password length always enforced.
-	if len(req.Username) < 3 {
-		respondError(c, http.StatusBadRequest, CodeUsernameTooShort, "Username too short")
+	if !validateSiteRegistration(c, req) {
 		return
 	}
-	if len(req.Password) < 6 {
-		respondError(c, http.StatusBadRequest, CodePasswordTooShort, "Password too short")
-		return
-	}
-
-	// Email required and validated.
 	email := req.Email
-	if !isValidEmail(email) || utils.IsPlaceholderEmail(email) {
-		respondError(c, http.StatusBadRequest, CodeInvalidEmail, "Invalid email")
-		return
-	}
-
-	// Captcha check when enabled.
-	if config.AppConfig.Security.EnableCaptcha {
-		captchaService := services.NewCaptchaService()
-		if req.CaptchaToken == "" || req.CaptchaCode == "" {
-			respondError(c, http.StatusBadRequest, CodeCaptchaInvalid, "Invalid or expired captcha")
-			return
-		}
-		if !captchaService.Verify(req.CaptchaToken, req.CaptchaCode) {
-			respondError(c, http.StatusBadRequest, CodeCaptchaInvalid, "Invalid or expired captcha")
-			return
-		}
-	}
-
 	hash, err := utils.HashPassword(req.Password)
 	if err != nil {
 		respondError(c, http.StatusInternalServerError, CodeInternalError, "Password hashing failed")
@@ -420,6 +394,40 @@ func (ac *AuthController) Register(c *gin.Context) {
 		"uid":  user.UID,
 		"uuid": user.UUID,
 	})
+}
+
+func validateSiteRegistration(c *gin.Context, req RegisterRequest) bool {
+	// Username / password length always enforced.
+	if len(req.Username) < 3 {
+		respondError(c, http.StatusBadRequest, CodeUsernameTooShort, "Username too short")
+		return false
+	}
+	if len(req.Password) < 6 {
+		respondError(c, http.StatusBadRequest, CodePasswordTooShort, "Password too short")
+		return false
+	}
+
+	// Email required and validated.
+	email := req.Email
+	if !isValidEmail(email) || utils.IsPlaceholderEmail(email) {
+		respondError(c, http.StatusBadRequest, CodeInvalidEmail, "Invalid email")
+		return false
+	}
+
+	// Captcha check when enabled.
+	if config.AppConfig.Security.EnableCaptcha {
+		captchaService := services.NewCaptchaService()
+		if req.CaptchaToken == "" || req.CaptchaCode == "" {
+			respondError(c, http.StatusBadRequest, CodeCaptchaInvalid, "Invalid or expired captcha")
+			return false
+		}
+		if !captchaService.Verify(req.CaptchaToken, req.CaptchaCode) {
+			respondError(c, http.StatusBadRequest, CodeCaptchaInvalid, "Invalid or expired captcha")
+			return false
+		}
+	}
+
+	return true
 }
 
 type ForgotPasswordRequest struct {

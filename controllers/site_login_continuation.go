@@ -36,7 +36,7 @@ func (oc *OAuth2Controller) siteLoginFactors(c *gin.Context, fullUser models.Use
 	hookPayload.Auth.UserUUID = fullUser.UUID
 	hookPayload.Auth.AvailableFactors = availableSecondFactors(hasTOTP, hasWebAuthn, hasEmail2FA, hasRecoveryKey)
 
-	if !oc.hookExecutor.Run(c, HookPhaseAuthPostVerify, hookPayload) {
+	if !oc.hookExecutor.runForPath(c, HookPhaseAuthPostVerify, hookPayload, "/oauth/login-ticket") {
 		return siteLoginFactors{}, false
 	}
 

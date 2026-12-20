@@ -55,11 +55,14 @@ func NewHookExecutor(registry *HookRegistry, presence *registry.PresenceRegistry
 }
 
 func (e *HookExecutor) Run(c *gin.Context, phase string, payload *HookRequestPayload) bool {
+	return e.runForPath(c, phase, payload, c.Request.URL.Path)
+}
+
+func (e *HookExecutor) runForPath(c *gin.Context, phase string, payload *HookRequestPayload, path string) bool {
 	if e == nil || e.registry == nil || payload == nil {
 		return true
 	}
 
-	path := c.Request.URL.Path
 	rules := e.registry.Match(path, phase)
 	for _, rule := range rules {
 		if !e.runRule(c, rule, payload) {

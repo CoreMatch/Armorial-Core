@@ -15,7 +15,8 @@ import (
 // to a service or copied into an orchestration callback.
 func isCoreCredentialRoute(path string) bool {
 	return path == "/oauth/token" || path == "/oauth/register" ||
-		path == "/internal/oauth/clients" || strings.HasPrefix(path, "/internal/oauth/clients/")
+		path == "/internal/oauth/clients" || strings.HasPrefix(path, "/internal/oauth/clients/") ||
+		strings.HasPrefix(path, "/external-auth/") || strings.HasPrefix(path, "/internal/oauth/external-auth/")
 }
 
 func (oc *OAuth2Controller) requireSuperClient(c *gin.Context) bool {
