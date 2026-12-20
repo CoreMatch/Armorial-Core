@@ -50,6 +50,8 @@ func setupRegisterClientEnv(t *testing.T) *gin.Engine {
 			updated_at datetime
 		)`,
 		`CREATE TABLE oauth2_access_tokens (
+        site_session_id TEXT, primary_authenticated_at DATETIME,
+        external_auth_provider_id TEXT, external_auth_generation INTEGER,
         desktop_family TEXT, desktop_lease TEXT,
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			access_token varchar(255) UNIQUE,

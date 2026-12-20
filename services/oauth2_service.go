@@ -417,6 +417,14 @@ func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*
 			return err
 		}
 
+		var previousAccess models.OAuth2AccessToken
+		if err := tx.First(&previousAccess, "id = ?", previous.AccessTokenID).Error; err != nil {
+			return ErrOAuthInvalidGrant
+		}
+		if err := checkExternalSessionOrigin(tx, &previousAccess, true); err != nil {
+			return err
+		}
+
 		// Only one refresh request can consume the old token. A failed issuance rolls back consumption.
 		now := time.Now()
 		result := usableRefreshTokens(tx.Model(&models.OAuth2RefreshToken{}), now).
@@ -438,10 +446,16 @@ func (os *OAuth2Service) RefreshUserToken(clientID, refreshTokenValue string) (*
 			return ErrOAuthInvalidGrant
 		}
 		accessToken, newRefreshToken, err = createUserTokenPair(tx, clientID, previous.UserID, scopes, now)
-		if err == nil {
-			return bindDesktop(tx, accessToken, newRefreshToken, previous.AccessTokenID)
+		if err != nil {
+			return err
 		}
-		return err
+		if previousAccess.SiteSessionID != nil {
+			if err := setSiteSessionOrigin(tx, accessToken, previousAccess.SiteSessionID, previousAccess.PrimaryAuthenticatedAt,
+				previousAccess.ExternalAuthProviderID, previousAccess.ExternalAuthGeneration); err != nil {
+				return err
+			}
+		}
+		return bindDesktop(tx, accessToken, newRefreshToken, previous.AccessTokenID)
 	})
 	if err != nil {
 		return nil, nil, err
@@ -547,6 +561,10 @@ func (os *OAuth2Service) resolveAccessToken(accessToken, resource string) (*OAut
 	}
 	if token.SubjectType == "user" && !token.CreatedAt.After(now.Add(-maxUserSessionAge)) {
 		return nil, ErrOAuthInvalidGrant
+	}
+
+	if err := checkExternalSessionOrigin(database.DB, &token, false); err != nil {
+		return nil, err
 	}
 
 	client, err := os.GetClient(token.ClientID)
@@ -681,7 +699,22 @@ func (os *OAuth2Service) CleanupExpiredAuthorizationCodes() (int64, error) {
 }
 
 func (os *OAuth2Service) IssueFirstPartyUserTokens(userID string) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {
-	return os.issueUserTokens(config.AppConfig.OAuth2.PublicClientID, userID, publicSiteScopes())
+	var accessToken *models.OAuth2AccessToken
+	var refreshToken *models.OAuth2RefreshToken
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		now := time.Now().UTC()
+		access, refresh, err := createUserTokenPair(tx, config.AppConfig.OAuth2.PublicClientID, userID, publicSiteScopes(), now)
+		if err != nil {
+			return err
+		}
+		siteID := utils.GenerateRandomToken(32)
+		if err := setSiteSessionOrigin(tx, access, &siteID, &now, nil, nil); err != nil {
+			return err
+		}
+		accessToken, refreshToken = access, refresh
+		return nil
+	})
+	return accessToken, refreshToken, err
 }
 
 func (os *OAuth2Service) issueUserTokens(clientID, userID string, scopes []string) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {

@@ -8,6 +8,7 @@ import (
 	"github.com/lnb/HRPAuth-Backend-Go/config"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 var DB *gorm.DB
@@ -22,11 +23,16 @@ func connect() {
 	dsn := fmt.Sprintf("%s:%s@tcp(%s)/%s?charset=%s&parseTime=True&loc=Local",
 		cfg.User, cfg.Password, cfg.Addr(), cfg.DBName, cfg.Charset)
 
+	dbLogger := logger.New(log.Default(), logger.Config{
+		SlowThreshold:        200 * time.Millisecond,
+		LogLevel:             logger.Warn,
+		ParameterizedQueries: true,
+	})
 	for {
 		retryCount := 0
 		for {
 			var err error
-			DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+			DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{Logger: dbLogger})
 			if err == nil {
 				log.Println("Database connection established")
 				for _, fn := range OnConnect {

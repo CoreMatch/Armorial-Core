@@ -538,7 +538,7 @@ func containsString(values []string, target string) bool {
 
 func (oc *OAuth2Controller) desktopDecision(c *gin.Context, req AuthorizationDecisionRequest) {
 	session, err := oc.oauth2Service.ResolveAccessToken(bearerTokenFromRequest(c))
-	if err != nil || session.IsService || session.User == nil || session.User.DeletedAt != nil || session.Token.ClientID != config.AppConfig.OAuth2.PublicClientID || req.State == "" {
+	if err != nil || session.IsService || session.User == nil || session.User.DeletedAt != nil || session.Token.ClientID != config.AppConfig.OAuth2.PublicClientID || session.Token.ExternalAuthProviderID != nil || req.State == "" {
 		oc.respondOAuthError(c, services.ErrOAuthInvalidGrant)
 		return
 	}

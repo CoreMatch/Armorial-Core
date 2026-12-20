@@ -38,6 +38,8 @@ func setupClaimTestEnv(t *testing.T) *gin.Engine {
 		t.Fatalf("automigrate: %v", err)
 	}
 	if err := db.Exec(`CREATE TABLE oauth2_access_tokens (
+        site_session_id TEXT, primary_authenticated_at DATETIME,
+        external_auth_provider_id TEXT, external_auth_generation INTEGER,
         desktop_family TEXT, desktop_lease TEXT,
 		id INTEGER PRIMARY KEY, access_token TEXT, client_id TEXT, user_id TEXT,
 		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT, resource TEXT,

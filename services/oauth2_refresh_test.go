@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -27,6 +28,8 @@ func setupRefreshTokenDB(t *testing.T) {
 
 	// SQLite needs a text column in place of MySQL's subject_type enum.
 	if err := db.Exec(`CREATE TABLE oauth2_access_tokens (
+        site_session_id TEXT, primary_authenticated_at DATETIME,
+        external_auth_provider_id TEXT, external_auth_generation INTEGER,
         desktop_family TEXT, desktop_lease TEXT,
 		id INTEGER PRIMARY KEY, access_token TEXT UNIQUE, client_id TEXT, user_id TEXT,
 		scopes TEXT, subject_type TEXT, target_uid INTEGER, target_email TEXT, resource TEXT,
@@ -125,5 +128,60 @@ func TestOAuth2UserAccessCannotOutliveInactivityLimit(t *testing.T) {
 	}
 	if _, err := service.ResolveAccessToken(access.AccessToken); !errors.Is(err, ErrOAuthInvalidGrant) {
 		t.Fatalf("legacy user access token at the 14-day cutoff: %v", err)
+	}
+}
+
+func TestExternalSessionRevocationSurvivesRefresh(t *testing.T) {
+	setupRefreshTokenDB(t)
+	if err := database.DB.AutoMigrate(&ExternalAuthProvider{}, &externalAuthRevocation{}, &models.User{}); err != nil {
+		t.Fatal(err)
+	}
+	provider := ExternalAuthProvider{ID: "fixture", ClientID: "fixture", FlowGeneration: 2, SessionGeneration: 1}
+	if err := database.DB.Create(&provider).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := database.DB.Exec("CREATE TABLE oauth2_clients (id INTEGER PRIMARY KEY, client_id TEXT, is_active INTEGER)").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := database.DB.Exec("INSERT INTO oauth2_clients (client_id, is_active) VALUES (?, 1)", "test-client").Error; err != nil {
+		t.Fatal(err)
+	}
+	access, refresh := seedLegacyTokenPair(t, time.Now())
+	siteID := "fixture-session"
+	when := access.CreatedAt
+	if err := setSiteSessionOrigin(database.DB, access, &siteID, &when, &provider.ID, &provider.SessionGeneration); err != nil {
+		t.Fatal(err)
+	}
+	oauth := NewOAuth2Service()
+	rotated, rotatedRefresh, err := oauth.RefreshUserToken("test-client", refresh.RefreshToken)
+	if err != nil || rotated.SiteSessionID == nil || *rotated.SiteSessionID != siteID ||
+		rotated.PrimaryAuthenticatedAt == nil || !rotated.PrimaryAuthenticatedAt.Equal(when) {
+		t.Fatalf("refresh did not retain first authentication: %v", err)
+	}
+	if _, err := oauth.ResolveAccessToken(rotated.AccessToken); err != nil {
+		t.Fatal(err)
+	}
+	localAccess, localRefresh, err := oauth.IssueFirstPartyUserTokens("test-user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flows := ExternalAuthFlows{DB: database.DB}
+	for range 2 {
+		generation, err := flows.RevokeSessions(context.Background(), provider.ID, "incident-1", "fixture-operator")
+		if err != nil || generation != 2 {
+			t.Fatalf("revocation generation = %d, err = %v", generation, err)
+		}
+	}
+	if _, err := oauth.ResolveAccessToken(rotated.AccessToken); !errors.Is(err, ErrOAuthInvalidGrant) {
+		t.Fatalf("revoked external access token accepted: %v", err)
+	}
+	if _, _, err := oauth.RefreshUserToken("test-client", rotatedRefresh.RefreshToken); !errors.Is(err, ErrOAuthInvalidGrant) {
+		t.Fatalf("revoked external refresh token accepted: %v", err)
+	}
+	if _, err := oauth.ResolveAccessToken(localAccess.AccessToken); err != nil {
+		t.Fatalf("local session was affected: %v", err)
+	}
+	if _, _, err := oauth.RefreshUserToken("test-client", localRefresh.RefreshToken); err != nil {
+		t.Fatalf("local refresh was affected: %v", err)
 	}
 }
