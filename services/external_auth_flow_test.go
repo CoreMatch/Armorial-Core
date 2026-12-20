@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/url"
 	"testing"
-	"time"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -24,14 +23,7 @@ func TestExternalAuthFlowAssertionAndCancel(t *testing.T) {
 		ID: "fixture", ClientID: "fixture-service", AuthorizationURL: "https://fixture.example/authorize",
 		AllowLogin: true, Enabled: true, FlowGeneration: 1, SessionGeneration: 1,
 	}
-	metadata := ExternalAuthProviderMetadata{
-		ProviderID: provider.ID, Labels: map[string]string{"en": "Fixture"}, Icon: "generic",
-		OfferLogin: true, LeaseExpiresAt: time.Now().Add(time.Minute),
-	}
 	if err := db.Create(&provider).Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Create(&metadata).Error; err != nil {
 		t.Fatal(err)
 	}
 	present := false
@@ -41,6 +33,33 @@ func TestExternalAuthFlowAssertionAndCancel(t *testing.T) {
 	ctx := context.Background()
 	if _, err := flows.Start(ctx, provider.ID, "login"); !errors.Is(err, ErrExternalProviderUnavailable) {
 		t.Fatalf("start without presence: %v", err)
+	}
+	present = true
+	if _, err := flows.Start(ctx, provider.ID, "login"); !errors.Is(err, ErrExternalProviderUnavailable) {
+		t.Fatalf("start without authenticated lease: %v", err)
+	}
+	registration := ExternalAuthProviderRegistration{
+		ExternalAuthProviderDisplay: ExternalAuthProviderDisplay{
+			ID: provider.ID, Labels: map[string]string{"en": "Fixture"}, Icon: "generic", Actions: []string{"login"},
+		},
+		AuthorizationURL: provider.AuthorizationURL,
+	}
+	if _, err := flows.RegisterProvider(ctx, "another-client", provider.ID, registration); !errors.Is(err, ErrExternalProviderForbidden) {
+		t.Fatalf("registration by another client: %v", err)
+	}
+	for range 2 {
+		if _, err := flows.RegisterProvider(ctx, provider.ClientID, provider.ID, registration); err != nil {
+			t.Fatal(err)
+		}
+	}
+	display, err := flows.ListProviders(ctx)
+	if err != nil || len(display) != 1 || display[0].Labels["en"] != "Fixture" || display[0].Actions[0] != "login" {
+		t.Fatalf("unexpected discovered providers: %+v (%v)", display, err)
+	}
+	present = false
+	display, err = flows.ListProviders(ctx)
+	if err != nil || len(display) != 0 {
+		t.Fatalf("provider without presence discovered: %+v (%v)", display, err)
 	}
 	present = true
 	if _, err := flows.Start(ctx, provider.ID, "register"); !errors.Is(err, ErrExternalProviderUnavailable) {
