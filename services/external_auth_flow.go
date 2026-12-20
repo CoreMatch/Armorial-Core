@@ -62,6 +62,7 @@ type externalAuthFlow struct {
 	AssertionResult    *string
 	ReceiptDigest      []byte
 	Subject            []byte
+	CompletionDigest   []byte
 	ExpiresAt          time.Time
 }
 

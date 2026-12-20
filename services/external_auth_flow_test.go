@@ -6,8 +6,10 @@ import (
 	"errors"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/lnb/HRPAuth-Backend-Go/config"
+	"github.com/lnb/HRPAuth-Backend-Go/models"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -172,5 +174,92 @@ func TestExternalAuthGrantDisableFencesExistingFlow(t *testing.T) {
 	}
 	if err := flows.Assert(ctx, grant.ClientID, start.FlowID, assertion); !errors.Is(err, ErrExternalProviderUnavailable) {
 		t.Fatalf("re-enabled provider revived an old flow: %v", err)
+	}
+}
+
+func TestExternalAuthResumeAndRegister(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(&models.User{}, &ExternalAuthProvider{}, &ExternalAuthProviderMetadata{}, &externalAuthFlow{}, &externalAuthLink{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		"CREATE TABLE core_account_identity_write_lock (id INTEGER PRIMARY KEY)",
+		"INSERT INTO core_account_identity_write_lock (id) VALUES (1)",
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	provider := ExternalAuthProvider{
+		ID: "fixture", ClientID: "fixture", AuthorizationURL: "https://fixture.example/login",
+		AllowLogin: true, Enabled: true, FlowGeneration: 1, SessionGeneration: 1,
+	}
+	if err := db.Create(&provider).Error; err != nil {
+		t.Fatal(err)
+	}
+	flows := ExternalAuthFlows{DB: db, Present: func(string) bool { return true }}
+	ctx := context.Background()
+	metadata := ExternalAuthProviderRegistration{
+		ExternalAuthProviderDisplay: ExternalAuthProviderDisplay{
+			ID: provider.ID, Labels: map[string]string{"en": "Fixture"}, Icon: "generic", Actions: []string{"login"},
+		},
+		AuthorizationURL: provider.AuthorizationURL,
+	}
+	if _, err := flows.RegisterProvider(ctx, provider.ID, provider.ID, metadata); err != nil {
+		t.Fatal(err)
+	}
+
+	prove := func() (ExternalAuthStart, string) {
+		t.Helper()
+		start, err := flows.Start(ctx, provider.ID, "login")
+		if err != nil {
+			t.Fatal(err)
+		}
+		target, err := url.Parse(start.AuthorizationURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		receipt := externalRandom(32)
+		if err := flows.Assert(ctx, provider.ID, start.FlowID, ExternalAuthAssertion{
+			Challenge: target.Query().Get("challenge"), Result: "verified", Subject: "fixture",
+			ReceiptSHA256: base64.RawURLEncoding.EncodeToString(externalProofDigest(receipt)),
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return start, receipt
+	}
+
+	start, receipt := prove()
+	if _, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, externalRandom(32)); !errors.Is(err, ErrExternalFlowInvalid) {
+		t.Fatalf("resume with bad receipt: %v", err)
+	}
+	outcome, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, receipt)
+	if err != nil || outcome.User != nil || !outcome.CanLinkExistingAccount {
+		t.Fatalf("expected the registration continuation: %+v, %v", outcome, err)
+	}
+	created, err := flows.RegisterLocal(ctx, start.FlowID, start.BrowserProof, "test@example.com", "Fixture", "fixture-hash", "127.0.0.1")
+	if err != nil || created.User == nil || created.Reservation == "" {
+		t.Fatalf("registration did not reserve a login: %+v, %v", created, err)
+	}
+	if _, err := flows.RegisterLocal(ctx, start.FlowID, start.BrowserProof, "duplicate@example.com", "Duplicate", "fixture-hash", "127.0.0.1"); !errors.Is(err, ErrExternalAssertionConflict) {
+		t.Fatalf("registration replay: %v", err)
+	}
+	start, receipt = prove()
+	linked, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, receipt)
+	if err != nil || linked.User == nil || linked.User.UUID != created.User.UUID {
+		t.Fatalf("linked login failed: %+v, %v", linked, err)
+	}
+	if _, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, receipt); !errors.Is(err, ErrExternalAssertionConflict) {
+		t.Fatalf("login reserved twice: %v", err)
+	}
+	if err := db.Model(created.User).Update("deleted_at", time.Now()).Error; err != nil {
+		t.Fatal(err)
+	}
+	start, receipt = prove()
+	if _, err := flows.Resume(ctx, start.FlowID, start.BrowserProof, receipt); !errors.Is(err, ErrExternalIdentityConflict) {
+		t.Fatalf("soft-deleted login was not rejected: %v", err)
 	}
 }
