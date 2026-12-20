@@ -82,7 +82,7 @@ func TestRWResourceTokenLifecycle(t *testing.T) {
 			"grant_type": "client_credentials", "resource": audience, "scope": scope,
 		}, status)
 	}
-	arena := makeClient("arena-rw", "rw_lobby_read", "rw_binding_decide", "rw_invitation_manage", "ops.token.verify")
+	arena := makeClient("arena-rw", "rw_lobby_read", "rw_binding_decide", "rw_invitation_manage", "rw_selection_bind", "ops.token.verify")
 	verifier := makeClient("cascade-verifier", "ops.token.verify")
 	unscoped := makeClient("legacy-service", "rw_lobby_read")
 	for _, invalid := range []string{"", sibling, resource + "?query", "http://cascade.example.invalid/rw"} {
@@ -99,6 +99,7 @@ func TestRWResourceTokenLifecycle(t *testing.T) {
 
 	token := dataField(exchange(arena, resource, "rw_lobby_read", http.StatusOK), "access_token")
 	invitation := dataField(exchange(arena, resource, "rw_invitation_manage", http.StatusOK), "access_token")
+	selection := dataField(exchange(arena, resource, "rw_selection_bind", http.StatusOK), "access_token")
 	verifierToken := dataField(exchange(verifier, "", "ops.token.verify", http.StatusOK), "access_token")
 	verify := func(auth, value, audience string, status int) map[string]any {
 		t.Helper()
@@ -111,6 +112,8 @@ func TestRWResourceTokenLifecycle(t *testing.T) {
 	verify(verifierToken, token, sibling, http.StatusUnauthorized)
 	verify(verifierToken, invitation, resource, http.StatusOK)
 	verify(verifierToken, invitation, sibling, http.StatusUnauthorized)
+	verify(verifierToken, selection, resource, http.StatusOK)
+	verify(verifierToken, selection, sibling, http.StatusUnauthorized)
 	verify(verifierToken, token, "", http.StatusUnauthorized)
 	verify(verifierToken, verifierToken, resource, http.StatusUnauthorized)
 	verify("test-manage", token, resource, http.StatusForbidden)
