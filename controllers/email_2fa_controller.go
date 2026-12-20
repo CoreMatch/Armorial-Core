@@ -65,6 +65,10 @@ func (ec *Email2FAController) SendCode(c *gin.Context) {
 		return
 	}
 
+	if !checkExternalTicket(c, &ticket, "email") {
+		return
+	}
+
 	var user models.User
 	result := database.DB.Where("uuid = ?", ticket.UserID).First(&user)
 	if result.Error != nil || user.Email == "" || utils.IsPlaceholderEmail(user.Email) {
@@ -131,6 +135,10 @@ func (ec *Email2FAController) VerifyCode(c *gin.Context) {
 		return
 	}
 
+	if !checkExternalTicket(c, &ticket, "email") {
+		return
+	}
+
 	var user models.User
 	result := database.DB.Where("uuid = ?", ticket.UserID).First(&user)
 	if result.Error != nil || user.Email == "" || utils.IsPlaceholderEmail(user.Email) {
@@ -151,7 +159,7 @@ func (ec *Email2FAController) VerifyCode(c *gin.Context) {
 		return
 	}
 
-	issueAndRespondFirstPartyUserTokens(c, user.UUID, "Email 2FA verified successfully", nil)
+	completeTicketLogin(c, &ticket, "Email 2FA verified successfully")
 }
 
 func (ec *Email2FAController) Toggle(c *gin.Context) {

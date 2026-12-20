@@ -336,6 +336,10 @@ func (wc *WebAuthnController) BeginSecondFactor(c *gin.Context) {
 		return
 	}
 
+	if !checkExternalTicket(c, ticket, "webauthn") {
+		return
+	}
+
 	var user models.User
 	if err := database.DB.Where("uuid = ?", ticket.UserID).First(&user).Error; err != nil {
 		respondError(c, http.StatusUnauthorized, CodeInvalidLoginTicket, "Invalid or expired login ticket")
@@ -375,11 +379,20 @@ func (wc *WebAuthnController) FinishSecondFactor(c *gin.Context) {
 		return
 	}
 
+	ticket, err := loadLoginTicket(loginTicket)
+	if err != nil || ticket.UserID != user.UUID {
+		respondError(c, http.StatusUnauthorized, CodeInvalidLoginTicket, "Invalid or expired login ticket")
+		return
+	}
+	if !checkExternalTicket(c, ticket, "webauthn") {
+		return
+	}
+
 	if err := deleteLoginTicket(loginTicket); err != nil {
 		respondError(c, http.StatusInternalServerError, CodeInternalError, "Failed to consume login ticket")
 		return
 	}
-	issueAndRespondFirstPartyUserTokens(c, user.UUID, "WebAuthn verification successful", nil)
+	completeTicketLogin(c, ticket, "WebAuthn verification successful")
 }
 
 func (wc *WebAuthnController) respondWebAuthnError(c *gin.Context, err error) {

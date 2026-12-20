@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/lnb/HRPAuth-Backend-Go/config"
+	"github.com/lnb/HRPAuth-Backend-Go/models"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
 )
 
@@ -16,6 +17,10 @@ func issueAndRespondFirstPartyUserTokens(c *gin.Context, userUUID string, messag
 		return false
 	}
 
+	return respondFirstPartyTokens(c, accessToken, refreshToken, message, extras)
+}
+
+func respondFirstPartyTokens(c *gin.Context, accessToken *models.OAuth2AccessToken, refreshToken *models.OAuth2RefreshToken, message string, extras gin.H) bool {
 	scope := ""
 	if accessToken != nil {
 		scope = strings.Join(parseScopesOrNil(accessToken.Scopes), " ")

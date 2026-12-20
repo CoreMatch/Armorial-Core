@@ -28,6 +28,7 @@ type ExternalAuthContinuation struct {
 	Reservation            string
 	ExpiresAt              time.Time
 	Canceled               bool
+	FactorPending          bool
 	CanLinkExistingAccount bool
 }
 
@@ -48,6 +49,10 @@ func (s ExternalAuthFlows) Resume(ctx context.Context, flowID, browserProof, rec
 		outcome = ExternalAuthContinuation{
 			ProviderID: provider.ID, ExpiresAt: flow.ExpiresAt,
 			CanLinkExistingAccount: provider.AllowLogin && metadata.OfferLogin,
+		}
+		if flow.State == "factor_required" {
+			outcome.FactorPending = true
+			return nil
 		}
 		if flow.State == "canceled" {
 			outcome.Canceled = true

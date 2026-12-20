@@ -103,6 +103,10 @@ func (tc *TOTPController) VerifyTOTP(c *gin.Context) {
 		return
 	}
 
+	if !checkExternalTicket(c, &ticket, "totp") {
+		return
+	}
+
 	var user models.User
 	result := database.DB.Where("uuid = ?", ticket.UserID).First(&user)
 	if result.Error != nil || user.TOTP == "" {
@@ -131,7 +135,7 @@ func (tc *TOTPController) VerifyTOTP(c *gin.Context) {
 		return
 	}
 
-	issueAndRespondFirstPartyUserTokens(c, user.UUID, "TOTP verified successfully", nil)
+	completeTicketLogin(c, &ticket, "TOTP verified successfully")
 }
 
 type Toggle2FARequest struct {

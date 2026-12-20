@@ -128,6 +128,7 @@ func main() {
 	hookCtrl := controllers.NewHookController(hookRegistry, presenceRegistry)
 	sdkPackageCtrl := controllers.NewSdkPackageController(controllers.NewSdkPackageStore())
 
+	r.Use(controllers.ExternalAuthPresence(presenceRegistry))
 	r.Use(controllers.RelayMiddleware(relayRegistry, presenceRegistry))
 	r.Use(controllers.OrchestrationMiddleware(routeRegistry, presenceRegistry))
 

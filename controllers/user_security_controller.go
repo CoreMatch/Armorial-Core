@@ -305,6 +305,10 @@ func (usc *UserSecurityController) VerifyRecoveryKey(c *gin.Context) {
 		return
 	}
 
+	if !checkExternalTicket(c, &ticket, "recovery_key") {
+		return
+	}
+
 	var user models.User
 	result := database.DB.Where("uuid = ?", ticket.UserID).First(&user)
 	if result.Error != nil || !user.RecoveryKeyEnabled || user.RecoveryKey == "" {
@@ -322,7 +326,7 @@ func (usc *UserSecurityController) VerifyRecoveryKey(c *gin.Context) {
 		return
 	}
 
-	issueAndRespondFirstPartyUserTokens(c, user.UUID, "Recovery key verified successfully", nil)
+	completeTicketLogin(c, &ticket, "Recovery key verified successfully")
 }
 
 func (usc *UserSecurityController) GetTwoFactorStatus(c *gin.Context) {

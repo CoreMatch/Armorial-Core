@@ -60,6 +60,32 @@ func (s ExternalAuthFlows) RevokeSessions(ctx context.Context, providerID, incid
 	return generation, err
 }
 
+func (s ExternalAuthFlows) MarkFactorPending(ctx context.Context, flowID, reservation string) error {
+	return s.externalFactorTransition(ctx, flowID, reservation, "asserted", true)
+}
+
+func (s ExternalAuthFlows) CheckFactorPending(ctx context.Context, flowID, reservation string) error {
+	return s.externalFactorTransition(ctx, flowID, reservation, "factor_required", false)
+}
+
+func (s ExternalAuthFlows) externalFactorTransition(ctx context.Context, flowID, reservation, state string, mark bool) error {
+	if !validExternalValue(reservation, 32) {
+		return ErrExternalFlowInvalid
+	}
+	return s.withLockedFlow(ctx, flowID, func(tx *gorm.DB, provider ExternalAuthProvider, flow externalAuthFlow) error {
+		if _, err := s.activeContinuation(tx, provider, flow); err != nil {
+			return err
+		}
+		if flow.State != state || subtle.ConstantTimeCompare(externalProofDigest(reservation), flow.CompletionDigest) != 1 {
+			return ErrExternalAssertionConflict
+		}
+		if mark {
+			return tx.Model(&flow).Update("state", "factor_required").Error
+		}
+		return nil
+	})
+}
+
 // CompleteSiteLogin checks the reserved flow and inserts the access/refresh
 // pair inside the same transaction that consumes the external continuation.
 func (s ExternalAuthFlows) CompleteSiteLogin(ctx context.Context, flowID, reservation, uid string, factorSatisfied bool) (*models.OAuth2AccessToken, *models.OAuth2RefreshToken, error) {

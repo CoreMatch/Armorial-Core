@@ -106,7 +106,10 @@ func firstNonEmpty(values ...string) string {
 }
 
 type LoginTicketPayload struct {
-	UserID string `json:"user_id"`
+	UserID              string   `json:"user_id"`
+	ExternalFlowID      string   `json:"external_flow_id,omitempty"`
+	ExternalReservation string   `json:"external_reservation,omitempty"`
+	OfferedFactors      []string `json:"offered_factors,omitempty"`
 }
 
 func loadTargetUser(uid string, email string) (*models.User, bool) {
