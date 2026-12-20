@@ -45,6 +45,14 @@ func setupClaimTestEnv(t *testing.T) *gin.Engine {
 	)`).Error; err != nil {
 		t.Fatalf("create access token table: %v", err)
 	}
+	for _, stmt := range []string{
+		"CREATE TABLE core_account_identity_write_lock (id INTEGER PRIMARY KEY)",
+		"INSERT INTO core_account_identity_write_lock (id) VALUES (1)",
+	} {
+		if err := db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
 	database.DB = db
 
 	config.AppConfig = &config.Config{}

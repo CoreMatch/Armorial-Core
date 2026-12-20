@@ -1,0 +1,1 @@
+DROP TABLE core_account_identity_write_lock;

@@ -71,6 +71,9 @@ func (s *MigrationService) ClaimUser(input ClaimUserInput) (ClaimUserResult, err
 
 	var result ClaimUserResult
 	err = database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := lockAccountIdentityWrites(tx); err != nil {
+			return err
+		}
 		if input.MigrationID != "" {
 			journal := models.CoreUserMigration{
 				MigrationID: input.MigrationID,
@@ -101,7 +104,7 @@ func (s *MigrationService) ClaimUser(input ClaimUserInput) (ClaimUserResult, err
 		}
 
 		var existing models.User
-		err := tx.Where("username = ?", input.Username).First(&existing).Error
+		err := findUserForIdentityWrite(tx, &existing, "username = ?", input.Username)
 		if err == nil {
 			if existing.Email != input.Email {
 				return ErrUsernameAlreadyBound
@@ -120,33 +123,17 @@ func (s *MigrationService) ClaimUser(input ClaimUserInput) (ClaimUserResult, err
 			return err
 		}
 
-		var emailCount int64
-		if err := tx.Model(&models.User{}).Where("email = ?", input.Email).Count(&emailCount).Error; err != nil {
-			return err
-		}
-		if emailCount > 0 {
+		if err := findUserForIdentityWrite(tx, &existing, "email = ?", input.Email); err == nil {
 			return ErrEmailAlreadyRegistered
-		}
-
-		var maxUID uint
-		if err := tx.Model(&models.User{}).Select("COALESCE(MAX(uid), 0)").Scan(&maxUID).Error; err != nil {
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
 		now := time.Now()
 		user := models.User{
-			UID:        maxUID + 1,
-			UUID:       utils.GenerateUnsignedUUID(),
-			Email:      input.Email,
-			Username:   input.Username,
-			Password:   hash,
-			LastSignAt: &now,
-			RegisterAt: &now,
-			Verified:   input.Verified,
+			Email: input.Email, Username: input.Username, Password: hash,
+			LastSignAt: &now, RegisterAt: &now, Verified: input.Verified,
 		}
-		if len(user.UUID) != 32 {
-			return errors.New("failed to generate user UUID")
-		}
-		if err := tx.Create(&user).Error; err != nil {
+		if err := insertAccount(tx, &user); err != nil {
 			return err
 		}
 		if input.MigrationID != "" {

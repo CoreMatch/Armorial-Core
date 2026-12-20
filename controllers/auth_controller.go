@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -399,41 +398,20 @@ func (ac *AuthController) Register(c *gin.Context) {
 		return
 	}
 
-	ip := c.ClientIP()
-	now := time.Now()
-
-	// Normal WebUI registration: enforce uniqueness, then create.
-	var count int64
-	database.DB.Model(&models.User{}).Where("email = ?", email).Count(&count)
-	if count > 0 {
+	var user models.User
+	err = database.DB.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
+		var err error
+		user, err = services.CreateLocalAccount(tx, email, req.Username, hash, c.ClientIP())
+		return err
+	})
+	switch {
+	case errors.Is(err, services.ErrEmailAlreadyRegistered):
 		respondError(c, http.StatusConflict, CodeEmailAlreadyRegistered, "Email already registered")
 		return
-	}
-	database.DB.Model(&models.User{}).Where("username = ?", req.Username).Count(&count)
-	if count > 0 {
+	case errors.Is(err, services.ErrUsernameAlreadyBound):
 		respondError(c, http.StatusConflict, CodeUsernameAlreadyTaken, "Username already taken")
 		return
-	}
-
-	var maxUID uint
-	database.DB.Model(&models.User{}).Select("COALESCE(MAX(uid), 0)").Scan(&maxUID)
-	newUID := maxUID + 1
-	uuid := utils.GenerateUnsignedUUID()
-
-	user := models.User{
-		UID:        newUID,
-		UUID:       uuid,
-		Email:      email,
-		Username:   req.Username,
-		Password:   hash,
-		IP:         ip,
-		RegIP:      ip,
-		LastSignAt: &now,
-		RegisterAt: &now,
-		Verified:   false,
-	}
-
-	if err := database.DB.Create(&user).Error; err != nil {
+	case err != nil:
 		respondError(c, http.StatusInternalServerError, CodeInternalError, "Failed to create user")
 		return
 	}

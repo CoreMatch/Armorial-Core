@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -122,23 +123,23 @@ func (as *AuthService) CleanupDeletedAccounts() int {
 }
 
 func (as *AuthService) ChangeUsername(userUUID, newUsername string) error {
-	var user models.User
-	if err := database.DB.Where("uuid = ?", userUUID).First(&user).Error; err != nil {
-		return fmt.Errorf("user not found")
-	}
-
-	if user.Username == newUsername {
-		return nil
-	}
-
-	var existingUser models.User
-	if err := database.DB.Where("username = ? AND uuid != ?", newUsername, user.UUID).First(&existingUser).Error; err == nil {
-		return fmt.Errorf("username already exists")
-	}
-
-	if err := database.DB.Model(&models.User{}).Where("uuid = ?", user.UUID).Update("username", newUsername).Error; err != nil {
-		return err
-	}
-
-	return nil
+	return database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := lockAccountIdentityWrites(tx); err != nil {
+			return err
+		}
+		var user models.User
+		if err := findUserForIdentityWrite(tx, &user, "uuid = ?", userUUID); err != nil {
+			return fmt.Errorf("user not found")
+		}
+		if user.Username == newUsername {
+			return nil
+		}
+		var existing models.User
+		if err := findUserForIdentityWrite(tx, &existing, "username = ? AND uuid != ?", newUsername, user.UUID); err == nil {
+			return fmt.Errorf("username already exists")
+		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		return tx.Model(&user).Update("username", newUsername).Error
+	})
 }
