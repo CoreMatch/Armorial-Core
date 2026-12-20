@@ -1,7 +1,6 @@
 package controllers
 
 import (
-	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -15,10 +14,8 @@ import (
 	"github.com/lnb/HRPAuth-Backend-Go/config"
 	"github.com/lnb/HRPAuth-Backend-Go/database"
 	"github.com/lnb/HRPAuth-Backend-Go/models"
-	appredis "github.com/lnb/HRPAuth-Backend-Go/redis"
 	"github.com/lnb/HRPAuth-Backend-Go/registry"
 	"github.com/lnb/HRPAuth-Backend-Go/services"
-	"github.com/lnb/HRPAuth-Backend-Go/utils"
 )
 
 type OAuth2Controller struct {
@@ -108,57 +105,21 @@ func (oc *OAuth2Controller) LoginTicket(c *gin.Context) {
 		return
 	}
 
-	hasTOTP := fullUser.TwoFA && fullUser.TOTP != ""
-	webAuthnCount, err := services.NewWebAuthnService().CountCredentials(fullUser.UUID)
-	if err != nil {
-		respondError(c, http.StatusInternalServerError, CodeInternalError, "Failed to inspect WebAuthn credentials")
+	factors, ok := oc.siteLoginFactors(c, fullUser, hookPayload)
+	if !ok {
 		return
 	}
-	hasWebAuthn := fullUser.WebAuthn2FAEnabled && webAuthnCount > 0
-	hasEmail2FA := fullUser.Email2FAEnabled
-	hasRecoveryKey := fullUser.RecoveryKeyEnabled && fullUser.RecoveryKey != ""
-	hookPayload.Auth.UserUUID = fullUser.UUID
-	hookPayload.Auth.AvailableFactors = availableSecondFactors(hasTOTP, hasWebAuthn, hasEmail2FA, hasRecoveryKey)
-
-	if !oc.hookExecutor.Run(c, HookPhaseAuthPostVerify, hookPayload) {
-		return
-	}
-
-	selectedFactor := strings.TrimSpace(hookPayload.Auth.RequiredSecondFactor)
-	if selectedFactor != "" {
-		if !containsString(hookPayload.Auth.AvailableFactors, selectedFactor) {
-			respondError(c, http.StatusForbidden, CodeHookDenied, "request denied by hook policy")
-			return
-		}
-		hasTOTP = selectedFactor == "totp"
-		hasWebAuthn = selectedFactor == "webauthn"
-		hasEmail2FA = selectedFactor == "email"
-		hasRecoveryKey = selectedFactor == "recovery_key"
-	}
-
-	if !hasTOTP && !hasWebAuthn && !hasEmail2FA && selectedFactor == "" {
+	if !factors.required {
 		issueAndRespondFirstPartyUserTokens(c, fullUser.UUID, "OAuth2 token issued", nil)
 		return
 	}
-
-	ticket := utils.GenerateRandomToken(24)
-	payload, _ := json.Marshal(LoginTicketPayload{UserID: fullUser.UUID})
-	ctx := context.Background()
-	key := config.AppConfig.Redis.Prefix + "oauth2:login_ticket:" + ticket
-	if err := appredis.Client.Set(ctx, key, string(payload), time.Duration(config.AppConfig.OAuth2.AuthorizationCodeTTL)*time.Second).Err(); err != nil {
+	ttl := time.Duration(config.AppConfig.OAuth2.AuthorizationCodeTTL) * time.Second
+	data, err := newSiteLoginTicket(LoginTicketPayload{UserID: fullUser.UUID}, factors, ttl)
+	if err != nil {
 		respondError(c, http.StatusInternalServerError, CodeInternalError, "Failed to create login ticket")
 		return
 	}
-
-	respondOK(c, "Login ticket issued", gin.H{
-		"totp_required":         hasTOTP,
-		"webauthn_required":     hasWebAuthn,
-		"email_required":        hasEmail2FA,
-		"recovery_key_required": hasRecoveryKey,
-		"second_factors":        availableSecondFactors(hasTOTP, hasWebAuthn, hasEmail2FA, hasRecoveryKey),
-		"login_ticket":          ticket,
-		"expires_in":            config.AppConfig.OAuth2.AuthorizationCodeTTL,
-	})
+	respondOK(c, "Login ticket issued", data)
 }
 
 func (oc *OAuth2Controller) Authorize(c *gin.Context) {
